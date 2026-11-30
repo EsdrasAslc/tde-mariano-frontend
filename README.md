@@ -1,59 +1,82 @@
-# TdeMarianoFront
+# AcademiaBank Management System — Frontend (`tde-mariano-front`)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.3.0.
+Interface web do **AcademiaBank Management System**, desenvolvida em **Angular 22** como parte do projeto TDE. O design utiliza a paleta e os padrões visuais **Primer Light Classic**, priorizando legibilidade, consistência de tokens globais e acessibilidade (WCAG AA).
 
-## Development server
+## Tecnologias
 
-To start a local development server, run:
+- **Angular 22** (Standalone Components, Signals, Native Control Flow, `NgOptimizedImage`, SSR)
+- **TypeScript 6**
+- **CSS Global com Design Tokens** (`Primer Light Classic`)
+- **Tipografia & Ícones**: `Inter`, `JetBrains Mono` e `Material Symbols Outlined`
+- **Vitest** para testes unitários
 
-```bash
-ng serve
+## Estrutura do Projeto
+
+```text
+.
+├── public/
+│   └── images/
+│       ├── academiabank-emblem.svg   # Emblema institucional do AcademiaBank
+│       └── university-library.png    # Imagem do painel visual da tela de login
+├── src/
+│   ├── app/
+│   │   ├── components/
+│   │   │   └── footer/               # Rodapé institucional reutilizável
+│   │   ├── features/
+│   │   │   └── auth/
+│   │   │       └── login/            # Tela de login (Split Layout)
+│   │   ├── app.routes.ts             # Rotas com lazy loading (/login)
+│   │   └── app.ts                    # Componente raiz
+│   ├── index.html                    # Fontes Google e metadados
+│   └── styles.css                    # CSS global (tokens e primitivos Primer Light Classic)
+├── angular.json
+└── package.json
 ```
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Design System (`Primer Light Classic`)
 
-## Code scaffolding
+Todos os tokens base e classes reutilizáveis estão centralizados em `src/styles.css`:
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+- **Superfícies**: `--color-surface` (`#f7f9ff`), `--color-surface-container-lowest` (`#ffffff`), `--color-surface-container-low` (`#f0f4fc`)
+- **Texto**: `--color-on-surface` (`#171c22`), `--color-on-surface-variant` (`#424753`), `--color-fg-subtle` (`#6e7781`)
+- **Bordas**: `--color-border-default` (`#d0d7de`), `--color-border-subtle` (`#eaecef`), `--color-outline-variant` (`#c2c6d6`)
+- **Ações e Estados**: primário (`#0051ae` / `#0969da`), ação principal (`#1f883d` / `#1a7f37`), alerta (`#9a6700`) e erro (`#cf222e`)
+- **Primitivos globais**: tipografia (`.text-headline-*`, `.text-body-*`, `.text-label-*`, `.text-code-*`), formulários (`.form-group`, `.form-label`, `.form-input`, `.form-checkbox`), botões (`.btn`, `.btn-primary`, `.btn-default`, `.btn-danger`), cards (`.box`), badges (`.badge-success`) e avisos (`.flash-*`).
 
-```bash
-ng generate component component-name
-```
+## Rotas Disponíveis
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
+| Rota | Componente | Descrição |
+| --- | --- | --- |
+| `/login` | `Login` (lazy-loaded) | Tela de autenticação *Sign In - AcademiaBank (Split Layout)* |
+| `/` | Redireciona para `/login` | Rota padrão |
 
-```bash
-ng generate --help
-```
+## Pré-requisitos
 
-## Building
+- **Node.js** 22+
+- **npm** 10+
 
-To build the project run:
+## Como Executar
 
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
+1. Instale as dependências:
 
 ```bash
-ng test
+npm install
 ```
 
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
+2. Inicie o servidor de desenvolvimento:
 
 ```bash
-ng e2e
+npm start
 ```
 
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
+Acesse `http://localhost:4200/` no navegador.
 
-## Additional Resources
+## Scripts Úteis
 
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+| Comando | Descrição |
+| --- | --- |
+| `npm start` | Inicia o servidor de desenvolvimento (`ng serve`) |
+| `npm run build` | Compila a aplicação para produção (browser + SSR) em `dist/` |
+| `npm run watch` | Compila em modo desenvolvimento com rebuild automático |
+| `npm test` | Executa os testes unitários com Vitest (`ng test`) |
+| `npm run serve:ssr:tde-mariano-front` | Executa o servidor SSR compilado em `dist/` |

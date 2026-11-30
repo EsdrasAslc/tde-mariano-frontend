@@ -1,0 +1,149 @@
+<div class="login-page">
+  <main class="login-main">
+    <div class="login-split">
+      <!-- Left Column: Authentication Form -->
+      <section class="login-form-column" aria-labelledby="login-heading">
+        <div class="login-form-container">
+          <header class="login-header">
+            <div class="brand-emblem">
+              <img
+                ngSrc="images/academiabank-emblem.svg"
+                alt="AcademiaBank emblem"
+                width="28"
+                height="28"
+                priority
+              />
+            </div>
+            <h1 id="login-heading" class="text-headline-lg login-title">
+              Acesse o AcademiaBank
+            </h1>
+            <p class="text-body-md text-muted login-subtitle">
+              Acesse o sistema de questões e provas da sua instituição.
+            </p>
+          </header>
+
+          <div class="box box-body">
+            <form class="login-form" aria-label="Vault sign in" (submit)="onSubmit($event)">
+              <div class="form-group">
+                <label class="form-label" for="faculty-id">
+                  Usuário, email ou telefone
+                </label>
+                <input
+                  id="faculty-id"
+                  name="username"
+                  type="text"
+                  autocomplete="username"
+                  class="form-input"
+                  placeholder="Enter username, email, or phone number"
+                />
+              </div>
+
+              <div class="form-group">
+                <div class="form-label-row">
+                  <label class="form-label" for="faculty-password">Senha</label>
+                  <a class="text-body-sm link-primary" href="#reset">Esqueceu a senha?</a>
+                </div>
+                <div class="form-input-wrapper">
+                  <input
+                    id="faculty-password"
+                    name="password"
+                    [type]="showPassword() ? 'text' : 'password'"
+                    autocomplete="current-password"
+                    class="form-input form-input--with-icon-end"
+                    placeholder="••••••••••••"
+                  />
+                  <button
+                    type="button"
+                    class="btn-icon password-toggle"
+                    [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                    [attr.aria-pressed]="showPassword()"
+                    (click)="togglePasswordVisibility()"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">
+                      @if (showPassword()) {
+                        visibility_off
+                      } @else {
+                        visibility
+                      }
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="login-remember">
+                <label class="form-checkbox-label" for="remember-terminal">
+                  <input
+                    id="remember-terminal"
+                    name="remember"
+                    type="checkbox"
+                    class="form-checkbox"
+                    checked
+                  />
+                  <span>
+                    Manter conectado
+                    <span class="text-code-sm text-subtle">(30 dias)</span>
+                  </span>
+                </label>
+              </div>
+
+              <div class="login-submit">
+                <button type="submit" class="btn btn-primary btn-lg btn-block">
+                  <span class="material-symbols-outlined" aria-hidden="true">lock_open</span>
+                  <span>Entrar</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <div class="login-security-meta">
+            <!-- <div class="security-strip text-code-sm text-muted">
+              <span class="security-kernel">
+                <span class="status-dot" aria-hidden="true"></span>
+                Secure Kernel
+              </span>
+              <span class="text-subtle" aria-hidden="true">•</span>
+              <span>ISO-IEC-23988 Compliant</span>
+              <span class="text-subtle" aria-hidden="true">•</span>
+              <span>TLS 1.3 Strict</span>
+            </div> -->
+            <p class="text-code-sm text-subtle">
+              AcademiaBank release {{ apiVersion }}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Right Column: Institutional Visual Panel -->
+      <aside class="login-visual-column" aria-label="Institutional repository overview">
+        <div class="hero-card">
+          <img
+            ngSrc="images/university-library.png"
+            alt="Modern academic university library with researchers and scholars collaborating"
+            fill
+            priority
+            class="hero-image"
+          />
+          <div class="hero-scrim" aria-hidden="true"></div>
+          <div class="hero-content">
+            <div class="hero-badge text-code-sm">
+              <span class="material-symbols-outlined hero-badge-icon" aria-hidden="true">
+                verified
+              </span>
+              <span>Repositório instituicional unificado</span>
+            </div>
+            <blockquote class="text-headline-md hero-quote">
+              “Cada um é responsável por uma tarefa, mas a equipe trabalhando em sinergia fica completa.”
+            </blockquote>
+            <div class="hero-meta text-body-sm">
+              <span class="hero-meta-org">UNIFAN - Centro universitário nobre</span>
+              <span class="hero-meta-sep" aria-hidden="true">•</span>
+              <span>{{ numberQuestions.toLocaleString('pt-BR') }}+ questões armazenadas</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <app-footer />
+</div>

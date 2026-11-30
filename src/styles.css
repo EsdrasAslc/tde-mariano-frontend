@@ -1,1 +1,631 @@
-/* You can add global styles to this file, and also import other style files */
+/* ==========================================================================
+   AcademiaBank Global Design System — Primer Light Classic
+   Source: Google Stitch MCP (Primer Light Classic)
+   ========================================================================== */
+
+:root {
+  /* --- Surface & Canvas Palette --- */
+  --color-surface: #f7f9ff;
+  --color-surface-dim: #d6dae2;
+  --color-surface-bright: #f7f9ff;
+  --color-surface-variant: #dee3eb;
+  --color-surface-container-lowest: #ffffff;
+  --color-surface-container-low: #f0f4fc;
+  --color-surface-container: #eaeef6;
+  --color-surface-container-high: #e4e8f0;
+  --color-surface-container-highest: #dee3eb;
+  --color-surface-tint: #005bc0;
+  --color-background: #f7f9ff;
+
+  --color-canvas-default: #ffffff;
+  --color-canvas-subtle: #f6f8fa;
+
+  /* --- Foreground & Typography Colors --- */
+  --color-on-surface: #171c22;
+  --color-on-surface-variant: #424753;
+  --color-on-background: #171c22;
+  --color-inverse-surface: #2c3137;
+  --color-inverse-on-surface: #edf1f9;
+
+  --color-fg-default: #24292f;
+  --color-fg-muted: #57606a;
+  --color-fg-subtle: #6e7781;
+
+  /* --- Borders & Outlines --- */
+  --color-outline: #727785;
+  --color-outline-variant: #c2c6d6;
+  --color-border-default: #d0d7de;
+  --color-border-subtle: #eaecef;
+
+  /* --- Brand & Accent Colors --- */
+  --color-primary: #0051ae;
+  --color-on-primary: #ffffff;
+  --color-primary-container: #0969da;
+  --color-on-primary-container: #ecefff;
+  --color-primary-fixed: #d8e2ff;
+  --color-primary-fixed-dim: #adc6ff;
+  --color-on-primary-fixed: #001a41;
+  --color-on-primary-fixed-variant: #004493;
+  --color-inverse-primary: #adc6ff;
+
+  --color-secondary: #006e2b;
+  --color-on-secondary: #ffffff;
+  --color-secondary-container: #94f99f;
+  --color-on-secondary-container: #00742e;
+  --color-secondary-fixed: #94f99f;
+  --color-secondary-fixed-dim: #78dc86;
+  --color-on-secondary-fixed: #002108;
+  --color-on-secondary-fixed-variant: #00531e;
+
+  --color-tertiary: #6731c3;
+  --color-on-tertiary: #ffffff;
+  --color-tertiary-container: #804edd;
+  --color-on-tertiary-container: #f6ecff;
+  --color-tertiary-fixed: #ebddff;
+  --color-tertiary-fixed-dim: #d3bbff;
+  --color-on-tertiary-fixed: #250059;
+  --color-on-tertiary-fixed-variant: #581cb4;
+
+  --color-error: #ba1a1a;
+  --color-on-error: #ffffff;
+  --color-error-container: #ffdad6;
+  --color-on-error-container: #93000a;
+
+  /* --- Primer Semantic Status & Action Tokens --- */
+  --color-accent-interactive: #0969da;
+  --color-action-primary: #1f883d;
+  --color-action-primary-hover: #1a7f37;
+  --color-action-border: rgba(27, 31, 36, 0.15);
+
+  --color-success-fg: #1a7f37;
+  --color-success-bg: #dafbe1;
+  --color-success-border: #4ac26b;
+
+  --color-attention-fg: #9a6700;
+  --color-attention-bg: #fff8c5;
+  --color-attention-border: #d4a72c;
+
+  --color-danger-fg: #cf222e;
+  --color-danger-bg: #ffebe9;
+  --color-danger-border: #ff8182;
+
+  --color-info-fg: #0969da;
+  --color-info-bg: #ddf4ff;
+  --color-info-border: #54aeff;
+
+  --color-done-fg: #8250df;
+  --color-done-bg: #fbefff;
+
+  /* --- Typography --- */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial,
+    sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-headline-xl: 2rem; /* 32px */
+  --leading-headline-xl: 2.5rem; /* 40px */
+  --text-headline-lg: 1.5rem; /* 24px */
+  --leading-headline-lg: 2rem; /* 32px */
+  --text-headline-md: 1.25rem; /* 20px */
+  --leading-headline-md: 1.75rem; /* 28px */
+  --text-headline-sm: 1rem; /* 16px */
+  --leading-headline-sm: 1.5rem; /* 24px */
+
+  --text-body-lg: 1rem; /* 16px */
+  --leading-body-lg: 1.5rem; /* 24px */
+  --text-body-md: 0.875rem; /* 14px */
+  --leading-body-md: 1.25rem; /* 20px */
+  --text-body-sm: 0.75rem; /* 12px */
+  --leading-body-sm: 1.125rem; /* 18px */
+
+  --text-label-md: 0.875rem; /* 14px */
+  --leading-label-md: 1.25rem; /* 20px */
+  --text-label-sm: 0.75rem; /* 12px */
+  --leading-label-sm: 1rem; /* 16px */
+
+  --text-code-md: 0.8125rem; /* 13px */
+  --leading-code-md: 1.25rem; /* 20px */
+  --text-code-sm: 0.75rem; /* 12px */
+  --leading-code-sm: 1.125rem; /* 18px */
+
+  /* --- Spacing --- */
+  --space-xs: 0.25rem; /* 4px */
+  --space-sm: 0.5rem; /* 8px */
+  --space-md: 1rem; /* 16px */
+  --space-lg: 1.5rem; /* 24px */
+  --space-xl: 2rem; /* 32px */
+
+  --gutter: 1rem;
+  --gutter-desktop: 1.5rem;
+  --margin: 1rem;
+  --margin-tablet: 1.5rem;
+  --margin-desktop: 2rem;
+
+  /* --- Border Radius --- */
+  --radius-sm: 0.125rem; /* 2px */
+  --radius-default: 0.25rem; /* 4px */
+  --radius-md: 0.375rem; /* 6px — Primer Standard */
+  --radius-lg: 0.5rem; /* 8px */
+  --radius-xl: 0.75rem; /* 12px */
+  --radius-full: 9999px;
+
+  /* --- Elevation & Focus Rings --- */
+  --shadow-level-1: 0 1px 0 rgba(27, 31, 36, 0.04);
+  --shadow-level-2: 0 8px 24px rgba(140, 149, 159, 0.2);
+  --shadow-level-3: 0 0 0 1px rgba(27, 31, 36, 0.15), 0 16px 32px rgba(140, 149, 159, 0.24);
+  --shadow-input-inset: inset 0 1px 0 rgba(208, 215, 222, 0.2);
+  --focus-ring-primary: 0 0 0 3px rgba(9, 105, 218, 0.3);
+  --focus-ring-danger: 0 0 0 3px rgba(207, 34, 46, 0.3);
+
+  /* --- Transitions --- */
+  --transition-fast: 150ms cubic-bezier(0.3, 0, 0.5, 1);
+}
+
+/* ==========================================================================
+   Base Reset & Defaults
+   ========================================================================== */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--color-surface);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overscroll-behavior: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p,
+blockquote {
+  margin: 0;
+}
+
+a {
+  color: var(--color-primary);
+  text-decoration: none;
+  transition: color var(--transition-fast);
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible {
+  outline: 2px solid var(--color-accent-interactive);
+  outline-offset: 2px;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+}
+
+/* ==========================================================================
+   Material Symbols Helper
+   ========================================================================== */
+
+.material-symbols-outlined {
+  font-family: 'Material Symbols Outlined', sans-serif;
+  font-weight: 400;
+  font-style: normal;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  user-select: none;
+  font-variation-settings:
+    'FILL' 0,
+    'wght' 400,
+    'GRAD' 0,
+    'opsz' 20;
+}
+
+/* ==========================================================================
+   Typography Primitives
+   ========================================================================== */
+
+.text-headline-xl {
+  font-family: var(--font-sans);
+  font-size: var(--text-headline-xl);
+  line-height: var(--leading-headline-xl);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.text-headline-lg {
+  font-family: var(--font-sans);
+  font-size: var(--text-headline-lg);
+  line-height: var(--leading-headline-lg);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+
+.text-headline-md {
+  font-family: var(--font-sans);
+  font-size: var(--text-headline-md);
+  line-height: var(--leading-headline-md);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.text-headline-sm {
+  font-family: var(--font-sans);
+  font-size: var(--text-headline-sm);
+  line-height: var(--leading-headline-sm);
+  font-weight: 600;
+}
+
+.text-body-md {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
+  font-weight: 400;
+}
+
+.text-body-sm {
+  font-family: var(--font-sans);
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
+  font-weight: 400;
+}
+
+.text-label-md {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-md);
+  line-height: var(--leading-label-md);
+  font-weight: 500;
+}
+
+.text-label-sm {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-sm);
+  line-height: var(--leading-label-sm);
+  font-weight: 600;
+}
+
+.text-code-md {
+  font-family: var(--font-mono);
+  font-size: var(--text-code-md);
+  line-height: var(--leading-code-md);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-code-sm {
+  font-family: var(--font-mono);
+  font-size: var(--text-code-sm);
+  line-height: var(--leading-code-sm);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+
+.text-muted {
+  color: var(--color-on-surface-variant);
+}
+
+.text-subtle {
+  color: var(--color-fg-subtle);
+}
+
+/* ==========================================================================
+   Boxes & Cards (Primer Document Metaphor)
+   ========================================================================== */
+
+.box {
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-level-1);
+}
+
+.box-header {
+  background-color: var(--color-canvas-subtle);
+  border-bottom: 1px solid var(--color-border-default);
+  border-top-left-radius: var(--radius-md);
+  border-top-right-radius: var(--radius-md);
+  padding: 12px 16px;
+  font-weight: 600;
+}
+
+.box-body {
+  padding: var(--space-lg);
+}
+
+.box-row {
+  padding: 12px 16px;
+  border-top: 1px solid var(--color-border-default);
+}
+
+/* ==========================================================================
+   Form Controls & Inputs (Primer Light Classic)
+   ========================================================================== */
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.form-label {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: var(--text-label-md);
+  line-height: var(--leading-label-md);
+  font-weight: 500;
+  color: var(--color-on-surface);
+}
+
+.form-input-wrapper {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.form-input {
+  width: 100%;
+  height: 36px;
+  padding: 5px 12px;
+  font-family: var(--font-sans);
+  font-size: var(--text-body-md);
+  line-height: var(--leading-body-md);
+  color: var(--color-on-surface);
+  background-color: var(--color-surface-container-lowest);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-input-inset);
+  transition:
+    border-color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.form-input::placeholder {
+  color: var(--color-fg-subtle);
+}
+
+.form-input:hover {
+  border-color: var(--color-outline);
+}
+
+.form-input:focus {
+  outline: none;
+  border-color: var(--color-accent-interactive);
+  box-shadow: var(--focus-ring-primary);
+}
+
+.form-input.is-invalid {
+  border-color: var(--color-danger-fg);
+}
+
+.form-input.is-invalid:focus {
+  box-shadow: var(--focus-ring-danger);
+}
+
+.form-input--with-icon-end {
+  padding-right: 40px;
+}
+
+.form-checkbox-label {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--text-body-sm);
+  line-height: var(--leading-body-sm);
+  color: var(--color-on-surface-variant);
+}
+
+.form-checkbox {
+  margin: 1px 0 0;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  accent-color: var(--color-accent-interactive);
+  border-radius: var(--radius-default);
+  cursor: pointer;
+}
+
+/* ==========================================================================
+   Buttons (Primer Light Classic)
+   ========================================================================== */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  height: 32px;
+  padding: 5px 16px;
+  font-family: var(--font-sans);
+  font-size: var(--text-label-md);
+  line-height: var(--leading-label-md);
+  font-weight: 500;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-action-border);
+  box-shadow: var(--shadow-level-1);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    border-color var(--transition-fast),
+    color var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.btn-sm {
+  height: 28px;
+  padding: 3px 12px;
+  font-size: var(--text-body-sm);
+}
+
+.btn-lg {
+  height: 40px;
+  padding: 9px 20px;
+}
+
+.btn-block {
+  width: 100%;
+}
+
+.btn-primary {
+  background-color: var(--color-action-primary);
+  color: var(--color-on-primary);
+  border-color: var(--color-action-border);
+}
+
+.btn-primary:hover {
+  background-color: var(--color-action-primary-hover);
+}
+
+.btn-primary:focus-visible {
+  outline: 2px solid var(--color-accent-interactive);
+  outline-offset: 2px;
+}
+
+.btn-default {
+  background-color: var(--color-canvas-subtle);
+  color: var(--color-fg-default);
+  border-color: var(--color-action-border);
+}
+
+.btn-default:hover {
+  background-color: #f3f4f6;
+}
+
+.btn-danger {
+  background-color: var(--color-canvas-subtle);
+  color: var(--color-danger-fg);
+  border-color: var(--color-action-border);
+}
+
+.btn-danger:hover {
+  background-color: var(--color-danger-fg);
+  color: var(--color-on-error);
+}
+
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 4px;
+  background: transparent;
+  border: 0;
+  border-radius: var(--radius-default);
+  color: var(--color-fg-subtle);
+  cursor: pointer;
+  transition: color var(--transition-fast);
+}
+
+.btn-icon:hover {
+  color: var(--color-on-surface);
+}
+
+/* ==========================================================================
+   Badges, Pills & Links
+   ========================================================================== */
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 8px;
+  border-radius: var(--radius-default);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 16px;
+  font-weight: 500;
+}
+
+.badge-success {
+  background-color: var(--color-secondary-fixed);
+  color: var(--color-on-secondary-fixed);
+}
+
+.status-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-secondary);
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.link-primary {
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.link-primary:hover {
+  color: var(--color-primary-container);
+  text-decoration: underline;
+}
+
+.link-muted {
+  color: var(--color-on-surface-variant);
+}
+
+.link-muted:hover {
+  color: var(--color-on-surface);
+  text-decoration: underline;
+}
+
+/* ==========================================================================
+   Flash Notices (Primer Light Classic)
+   ========================================================================== */
+
+.flash {
+  border-radius: var(--radius-md);
+  padding: 12px 16px;
+  border: 1px solid transparent;
+  font-size: var(--text-body-md);
+}
+
+.flash-info {
+  background-color: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  color: var(--color-info-fg);
+}
+
+.flash-success {
+  background-color: var(--color-success-bg);
+  border-color: var(--color-success-border);
+  color: var(--color-success-fg);
+}
+
+.flash-warn {
+  background-color: var(--color-attention-bg);
+  border-color: var(--color-attention-border);
+  color: var(--color-attention-fg);
+}
+
+.flash-danger {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-fg);
+}
