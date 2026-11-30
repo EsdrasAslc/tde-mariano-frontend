@@ -1,7 +1,11 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { finalize } from 'rxjs';
 import { Footer } from '../../../components/footer/footer';
+import { AuthService } from '../../../core/auth/auth.service';
 
 export interface LoginFormValues {
   username: string;
@@ -17,7 +21,15 @@ export interface LoginFormValues {
 })
 export class Login {
   private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly destroyRef = inject(DestroyRef);
+
   protected readonly showPassword = signal(false);
+  protected readonly isLoading = signal(false);
+  protected readonly errorMessage = signal<string | null>(null);
+
+  protected readonly numberQuestions: number = 3000;
+  protected readonly apiVersion: string = 'v1.0.0-stable';
 
   protected togglePasswordVisibility(): void {
     this.showPassword.update((visible) => !visible);
@@ -25,6 +37,11 @@ export class Login {
 
   protected onSubmit(event: Event): void {
     event.preventDefault();
+
+    if (this.isLoading()) {
+      return;
+    }
+
     const form = event.currentTarget;
     if (!(form instanceof HTMLFormElement)) {
       return;
@@ -32,26 +49,53 @@ export class Login {
 
     const formData = new FormData(form);
     const values: LoginFormValues = {
-      username: String(formData.get('username') ?? '').toLocaleLowerCase(),
+      username: String(formData.get('username') ?? '').trim().toLocaleLowerCase(),
       password: String(formData.get('password') ?? ''),
       remember: formData.has('remember'),
     };
 
-    const isValidCredencials = validateLogin(values)
-    if (isValidCredencials) {
-      console.log("Login successful");
-      this.router.navigate(['/dashboard'])
+    if (!values.username || !values.password) {
+      this.errorMessage.set('Informe seu e-mail e senha para entrar.');
+      return;
     }
+
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+
+    this.authService
+      .login(
+        {
+          email: values.username,
+          password: values.password,
+        },
+        values.remember,
+      )
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoading.set(false)),
+      )
+      .subscribe({
+        next: () => {
+          void this.router.navigate(['/dashboard']);
+        },
+        error: (error: unknown) => {
+          this.errorMessage.set(this.resolveErrorMessage(error));
+        },
+      });
   }
 
-  protected readonly numberQuestions: number = 3000;
-
-  protected readonly apiVersion: string = "v1.0.0-stable"
-}
-
-function validateLogin(values: LoginFormValues): boolean {
-  if (values.username === "admin" && values.password === "123456") {
-    return true;
+  private resolveErrorMessage(error: unknown): string {
+    if (error instanceof HttpErrorResponse) {
+      if (error.status === 401 || error.status === 403) {
+        return 'Credenciais inválidas. Verifique seu e-mail e senha.';
+      }
+      if (error.status === 400) {
+        return 'Dados inválidos. Verifique o formato do e-mail e tente novamente.';
+      }
+      if (error.status === 0) {
+        return 'Não foi possível conectar ao servidor. Tente novamente mais tarde.';
+      }
+    }
+    return 'Erro ao realizar login. Tente novamente.';
   }
-  return false;
 }

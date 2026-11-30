@@ -26,7 +26,7 @@
             <form class="login-form" aria-label="Vault sign in" (submit)="onSubmit($event)">
               <div class="form-group">
                 <label class="form-label" for="faculty-id">
-                  Usuário, email ou telefone
+                  Email
                 </label>
                 <input
                   id="faculty-id"
@@ -86,10 +86,22 @@
                 </label>
               </div>
 
+              @if (errorMessage(); as message) {
+                <div class="login-error" role="alert" aria-live="polite">
+                  <span class="material-symbols-outlined" aria-hidden="true">error</span>
+                  <span>{{ message }}</span>
+                </div>
+              }
+
               <div class="login-submit">
-                <button type="submit" class="btn btn-primary btn-lg btn-block">
+                <button
+                  type="submit"
+                  class="btn btn-primary btn-lg btn-block"
+                  [disabled]="isLoading()"
+                  [attr.aria-busy]="isLoading()"
+                >
                   <span class="material-symbols-outlined" aria-hidden="true">lock_open</span>
-                  <span>Entrar</span>
+                  <span>{{ isLoading() ? 'Entrando...' : 'Entrar' }}</span>
                 </button>
               </div>
             </form>

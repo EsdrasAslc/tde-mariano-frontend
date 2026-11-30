@@ -83,6 +83,19 @@
   padding-top: 2px;
 }
 
+.login-error {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background-color: #fde8e8;
+  border: 1px solid #f5b5b5;
+  color: #9b1c1c;
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
+
 .login-submit {
   margin-top: var(--space-sm);
 }
