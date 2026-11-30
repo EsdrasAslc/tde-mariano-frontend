@@ -1,0 +1,57 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.dashboard-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface);
+}
+
+.dashboard-main {
+  flex: 1;
+  width: 100%;
+}
+
+.dashboard-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-lg) var(--margin);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+}
+
+.feed-panel {
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+}
+
+.feed-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.feed-list > app-question-list-item + app-question-list-item {
+  border-top: 1px solid var(--color-surface-container);
+}
+
+.feed-empty {
+  padding: var(--space-xl);
+  text-align: center;
+}
+
+@media (min-width: 768px) {
+  .dashboard-container {
+    padding: var(--space-lg) var(--margin-tablet);
+  }
+}
+
+@media (min-width: 1012px) {
+  .dashboard-container {
+    padding: var(--space-lg) var(--margin-desktop);
+  }
+}
+

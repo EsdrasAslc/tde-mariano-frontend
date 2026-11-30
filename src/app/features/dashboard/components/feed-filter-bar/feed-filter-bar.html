@@ -1,0 +1,67 @@
+<div class="filter-bar">
+  <div class="filter-tabs" role="tablist" aria-label="Filtrar fila de questões">
+    <button
+      type="button"
+      role="tab"
+      class="filter-tab text-label-md"
+      [class.is-active]="activeFilter() === 'all'"
+      [attr.aria-selected]="activeFilter() === 'all'"
+      (click)="selectFilter('all')"
+    >
+      Todas
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      class="filter-tab text-label-md"
+      [class.is-active]="activeFilter() === 'needs-review'"
+      [attr.aria-selected]="activeFilter() === 'needs-review'"
+      (click)="selectFilter('needs-review')"
+    >
+      Precisa de Revisão
+    </button>
+
+    <button
+      type="button"
+      role="tab"
+      class="filter-tab text-label-md"
+      [class.is-active]="activeFilter() === 'coordinator-queue'"
+      [attr.aria-selected]="activeFilter() === 'coordinator-queue'"
+      (click)="selectFilter('coordinator-queue')"
+    >
+      <span>Fila do Coordenador</span>
+      <span class="counter-pill">{{ openQueueCount() }} Abertas</span>
+    </button>
+  </div>
+
+  <div class="filter-controls">
+    <label class="select-wrapper">
+      <span class="sr-only">Ordenar questões</span>
+      <select
+        class="filter-select text-label-sm"
+        [value]="sortBy()"
+        (change)="onSortChange($event)"
+      >
+        <option value="newest">Ordenar: Mais recentes</option>
+        <option value="most-upvoted">Ordenar: Mais curtidas</option>
+        <option value="most-discussed">Ordenar: Mais discutidas</option>
+      </select>
+    </label>
+
+    <label class="select-wrapper">
+      <span class="sr-only">Filtrar por departamento</span>
+      <select
+        class="filter-select text-label-sm"
+        [value]="selectedDepartment()"
+        (change)="onDepartmentChange($event)"
+      >
+        <option value="all">Filtrar por Departamento</option>
+        @for (dept of departments(); track dept) {
+          <option [value]="dept">{{ dept }}</option>
+        }
+      </select>
+    </label>
+  </div>
+</div>
+

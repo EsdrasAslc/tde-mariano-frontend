@@ -1,0 +1,42 @@
+<nav class="pagination-bar" aria-label="Paginação do feed de questões">
+  <span class="text-body-sm text-muted">
+    Exibindo
+    <strong class="pagination-strong">{{ rangeStart() }}–{{ rangeEnd() }}</strong>
+    de
+    <strong class="pagination-strong">{{ totalItems() }}</strong>
+    itens abertos
+  </span>
+
+  <div class="pagination-controls">
+    <button
+      type="button"
+      class="page-btn text-label-sm"
+      [disabled]="currentPage() <= 1"
+      (click)="goToPage(currentPage() - 1)"
+    >
+      Anterior
+    </button>
+
+    @for (page of pages(); track page) {
+      <button
+        type="button"
+        class="page-btn page-btn-number text-label-sm"
+        [class.is-current]="currentPage() === page"
+        [attr.aria-current]="currentPage() === page ? 'page' : null"
+        (click)="goToPage(page)"
+      >
+        {{ page }}
+      </button>
+    }
+
+    <button
+      type="button"
+      class="page-btn text-label-sm"
+      [disabled]="currentPage() >= totalPages()"
+      (click)="goToPage(currentPage() + 1)"
+    >
+      Próxima
+    </button>
+  </div>
+</nav>
+

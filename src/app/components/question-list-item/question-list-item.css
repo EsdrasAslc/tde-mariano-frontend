@@ -1,0 +1,141 @@
+:host {
+  display: block;
+}
+
+.question-item {
+  padding: var(--space-md);
+  background-color: var(--color-surface-container-lowest);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-md);
+  transition: background-color var(--transition-fast);
+}
+
+.question-item:hover {
+  background-color: var(--color-surface-container-low);
+}
+
+.question-main {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.question-status-icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  display: inline-flex;
+}
+
+.question-status-icon .material-symbols-outlined {
+  font-size: 20px;
+}
+
+.question-status-icon.is-approved {
+  color: var(--color-secondary);
+}
+
+.question-status-icon.is-pending {
+  color: var(--color-tertiary);
+}
+
+.question-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.question-title {
+  display: block;
+  color: var(--color-primary);
+  line-height: 1.4;
+}
+
+.question-meta {
+  margin-top: 4px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.question-code {
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.question-author {
+  color: var(--color-primary-container);
+  font-weight: 500;
+}
+
+.tag-chip {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-sm);
+  font-weight: 500;
+}
+
+.question-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-md);
+  flex-shrink: 0;
+  align-self: flex-end;
+}
+
+.upvote-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: var(--radius-default);
+  background-color: var(--color-surface-container);
+  color: var(--color-on-surface);
+  cursor: pointer;
+  transition:
+    background-color var(--transition-fast),
+    color var(--transition-fast);
+}
+
+.upvote-btn:hover {
+  background-color: var(--color-surface-container-high);
+}
+
+.upvote-btn.is-upvoted {
+  background-color: var(--color-primary-fixed);
+  color: var(--color-on-primary-fixed);
+}
+
+.upvote-count {
+  font-weight: 600;
+}
+
+.comments-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.action-icon {
+  font-size: 16px;
+}
+
+.status-badge {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-sm);
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .question-item {
+    flex-direction: row;
+    align-items: center;
+  }
+
+  .question-actions {
+    align-self: center;
+  }
+}
+

@@ -1,0 +1,247 @@
+:host {
+  display: block;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-md);
+}
+
+/* Card 1: Assessments */
+.metric-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.metric-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.metric-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.metric-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: var(--radius-full);
+  flex-shrink: 0;
+}
+
+.tone-tertiary {
+  background-color: var(--color-tertiary);
+}
+
+.tone-secondary {
+  background-color: var(--color-secondary);
+}
+
+.tone-error {
+  background-color: var(--color-error);
+}
+
+.tone-muted {
+  background-color: var(--color-outline);
+}
+
+.metric-count {
+  font-weight: 600;
+}
+
+.text-tertiary {
+  color: var(--color-tertiary);
+}
+
+.text-secondary {
+  color: var(--color-secondary);
+}
+
+.text-error {
+  color: var(--color-error);
+}
+
+/* Card 2: Questions */
+.questions-metric-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  height: 100%;
+}
+
+.question-stat-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.question-stat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stat-icon-box {
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-default);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stat-icon-box .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.stat-icon-success {
+  background-color: var(--color-secondary-container);
+  color: var(--color-on-secondary-container);
+}
+
+.stat-icon-error {
+  background-color: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.stat-value {
+  font-size: var(--text-body-lg);
+  font-weight: 700;
+}
+
+.progress-bar {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-container-highest);
+  overflow: hidden;
+  display: flex;
+  margin-top: 4px;
+}
+
+.progress-segment-success {
+  background-color: var(--color-secondary);
+  height: 100%;
+}
+
+.progress-segment-error {
+  background-color: var(--color-error);
+  height: 100%;
+}
+
+/* Card 3: Calendar */
+.calendar-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.calendar-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.calendar-kicker {
+  letter-spacing: 0.04em;
+}
+
+.calendar-countdown {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-sm);
+  font-weight: 600;
+}
+
+.calendar-date {
+  margin-top: 4px;
+  color: var(--color-on-surface);
+}
+
+.calendar-desc {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.calendar-lock {
+  margin-top: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-primary);
+}
+
+.calendar-lock-icon {
+  font-size: 15px;
+}
+
+/* Card 4: Vault Metrics */
+.vault-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 12px;
+  height: 100%;
+}
+
+.vault-headline {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.vault-total {
+  font-size: var(--text-headline-lg);
+  line-height: var(--leading-headline-lg);
+  font-weight: 700;
+  color: var(--color-on-surface);
+}
+
+.vault-queue {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.vault-queue-count {
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-fixed);
+  color: var(--color-on-primary-fixed);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 700;
+}
+
+.health-badge {
+  font-family: var(--font-sans);
+  font-size: var(--text-label-sm);
+  font-weight: 500;
+  padding: 3px 10px;
+}
+
+@media (min-width: 640px) {
+  .metrics-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (min-width: 1012px) {
+  .metrics-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+

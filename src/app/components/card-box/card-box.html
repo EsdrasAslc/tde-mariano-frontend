@@ -1,0 +1,14 @@
+<section class="box card-box">
+  <header class="card-box-header">
+    <h2 class="text-label-md card-box-title">{{ title() }}</h2>
+    @if (icon(); as iconName) {
+      <span class="material-symbols-outlined card-box-icon" aria-hidden="true">
+        {{ iconName }}
+      </span>
+    }
+  </header>
+  <div class="card-box-body">
+    <ng-content />
+  </div>
+</section>
+

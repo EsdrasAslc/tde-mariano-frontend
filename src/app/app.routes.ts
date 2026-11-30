@@ -7,6 +7,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
   },
   {
+    path: 'dashboard',
+    title: 'Fórum Acadêmico - AcademiaBank',
+    loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
+  },
+  {
     path: '',
     pathMatch: 'full',
     redirectTo: 'login',

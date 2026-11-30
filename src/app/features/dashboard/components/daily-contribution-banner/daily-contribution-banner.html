@@ -1,0 +1,23 @@
+<aside class="contribution-banner" aria-label="Meta de contribuição diária">
+  <div class="banner-content">
+    <span class="banner-icon-badge" aria-hidden="true">
+      <span class="material-symbols-outlined">local_fire_department</span>
+    </span>
+
+    <p class="banner-text text-body-md">
+      <strong class="banner-label">Contribuição Diária:</strong>
+      <span> {{ missionText() }} • </span>
+      <span class="text-code-md banner-streak">
+        Sequência ativa de {{ streakDays() }} dias 🔥
+      </span>
+    </p>
+  </div>
+
+  <a class="link-primary text-label-md banner-link" href="#milestones">
+    <span>Ver metas</span>
+    <span class="material-symbols-outlined banner-link-icon" aria-hidden="true">
+      arrow_forward
+    </span>
+  </a>
+</aside>
+

@@ -1,5 +1,6 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, signal } from '@angular/core';
+import { Component, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { Footer } from '../../../components/footer/footer';
 
 export interface LoginFormValues {
@@ -15,6 +16,7 @@ export interface LoginFormValues {
   styleUrl: './login.css',
 })
 export class Login {
+  private readonly router = inject(Router);
   protected readonly showPassword = signal(false);
 
   protected togglePasswordVisibility(): void {
@@ -30,12 +32,16 @@ export class Login {
 
     const formData = new FormData(form);
     const values: LoginFormValues = {
-      username: String(formData.get('username').toString().toLocaleLowerCase() ?? ''),
+      username: String(formData.get('username') ?? '').toLocaleLowerCase(),
       password: String(formData.get('password') ?? ''),
       remember: formData.has('remember'),
     };
 
-    console.log(validateLogin(values));
+    const isValidCredencials = validateLogin(values)
+    if (isValidCredencials) {
+      console.log("Login successful");
+      this.router.navigate(['/dashboard'])
+    }
   }
 
   protected readonly numberQuestions: number = 3000;

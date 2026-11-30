@@ -1,0 +1,67 @@
+:host {
+  display: block;
+}
+
+.contribution-banner {
+  border-radius: var(--radius-xl);
+  padding: 12px var(--space-md);
+  background-color: var(--color-surface-container-low);
+  border: 1px solid var(--color-border-subtle);
+  box-shadow: var(--shadow-level-1);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.banner-content {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.banner-icon-badge {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-primary-container);
+  color: var(--color-on-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.banner-text {
+  color: var(--color-on-surface);
+}
+
+.banner-label {
+  color: var(--color-primary);
+  font-weight: 600;
+}
+
+.banner-streak {
+  color: var(--color-on-surface-variant);
+  font-weight: 500;
+}
+
+.banner-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.banner-link-icon {
+  font-size: 16px;
+}
+
+@media (min-width: 640px) {
+  .contribution-banner {
+    flex-direction: row;
+    align-items: center;
+  }
+}
+

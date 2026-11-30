@@ -567,6 +567,43 @@ img {
   color: var(--color-on-secondary-fixed);
 }
 
+.badge-tertiary {
+  background-color: var(--color-tertiary-fixed);
+  color: var(--color-on-tertiary-fixed);
+}
+
+.badge-danger {
+  background-color: var(--color-error-container);
+  color: var(--color-on-error-container);
+}
+
+.badge-neutral {
+  background-color: var(--color-surface-container-high);
+  color: var(--color-on-surface);
+}
+
+.badge-pill {
+  border-radius: var(--radius-full);
+  padding: 2px 10px;
+}
+
+.counter-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 7px;
+  border-radius: var(--radius-full);
+  background-color: var(--color-surface-container-highest);
+  color: var(--color-on-surface);
+  font-family: var(--font-sans);
+  font-size: var(--text-label-sm);
+  line-height: 1;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
 .status-dot {
   width: 6px;
   height: 6px;

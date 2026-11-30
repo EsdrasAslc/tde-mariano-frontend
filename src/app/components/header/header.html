@@ -1,0 +1,92 @@
+<header class="app-header">
+  <div class="header-top">
+    <div class="header-brand">
+      <a routerLink="/dashboard" class="header-logo-link" aria-label="AcademiaBank início">
+        <img
+          ngSrc="images/academiabank-emblem.svg"
+          alt="AcademiaBank"
+          width="30"
+          height="30"
+          priority
+        />
+      </a>
+
+      <nav class="header-breadcrumb text-code-md" aria-label="Caminho do repositório">
+        <a routerLink="/dashboard" class="breadcrumb-link">{{universidade}}</a>
+        <span class="breadcrumb-sep" aria-hidden="true">/</span>
+        <a routerLink="/dashboard" class="breadcrumb-link">banco-de-questoes</a>
+      </nav>
+
+      <span class="vault-badge text-label-sm">Cofre Acadêmico Privado</span>
+    </div>
+
+    <div class="header-search">
+      <label class="sr-only" for="global-vault-search">
+        Buscar questões, provas ou tags
+      </label>
+      <div class="search-field">
+        <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+        <input
+          id="global-vault-search"
+          type="search"
+          class="form-input search-input"
+          placeholder="Digite / para buscar questões, provas, tags..."
+          (input)="onSearchInput($event)"
+        />
+        <kbd class="search-shortcut text-code-sm" aria-hidden="true">/</kbd>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <span class="badge badge-tertiary badge-pill role-badge">{{ roleLabel() }}</span>
+
+      <button
+        type="button"
+        class="btn-icon notification-btn"
+        aria-label="Notificações"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+        <span class="notification-dot" aria-hidden="true"></span>
+      </button>
+
+      <button
+        type="button"
+        class="profile-trigger"
+        aria-label="Menu do perfil do usuário"
+      >
+        <img
+          ngSrc="images/avatar-coordinator.svg"
+          alt=""
+          width="32"
+          height="32"
+          class="profile-avatar"
+        />
+        <span class="material-symbols-outlined profile-caret" aria-hidden="true">
+          arrow_drop_down
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <div class="header-nav-wrapper">
+    <nav class="header-nav" aria-label="Navegação principal">
+      @for (tab of navTabs; track tab.id) {
+        <a
+          [routerLink]="tab.route"
+          class="header-nav-tab text-label-md"
+          [class.is-active]="activeTab() === tab.id"
+          [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
+        >
+          <span class="material-symbols-outlined nav-tab-icon" aria-hidden="true">
+            {{ tab.icon }}
+          </span>
+          <span>{{ tab.label }}</span>
+          @if (tab.count; as count) {
+            <span class="counter-pill">{{ count }}</span>
+          }
+        </a>
+      }
+    </nav>
+  </div>
+</header>
+

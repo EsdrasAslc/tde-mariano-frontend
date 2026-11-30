@@ -1,0 +1,40 @@
+<div class="dashboard-page">
+  <app-header activeTab="academic-forum" (searchChange)="onSearchChange($event)" />
+
+  <main class="dashboard-main">
+    <div class="dashboard-container">
+      <app-daily-contribution-banner />
+
+      <app-metrics-summary />
+
+      <section class="box feed-panel" aria-label="Discussões e revisões de questões">
+        <app-feed-filter-bar
+          [(activeFilter)]="activeFilter"
+          [(sortBy)]="sortBy"
+          [(selectedDepartment)]="selectedDepartment"
+          [departments]="departments()"
+          [openQueueCount]="28"
+        />
+
+        <div class="feed-list">
+          @for (question of filteredQuestions(); track question.id) {
+            <app-question-list-item [question]="question" (upvote)="onUpvote($event)" />
+          } @empty {
+            <div class="feed-empty text-body-md text-muted">
+              Nenhuma questão encontrada para os filtros selecionados.
+            </div>
+          }
+        </div>
+
+        <app-feed-pagination
+          [(currentPage)]="currentPage"
+          [totalItems]="filteredQuestions().length"
+          [pageSize]="5"
+        />
+      </section>
+    </div>
+  </main>
+
+  <app-footer />
+</div>
+

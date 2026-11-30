@@ -1,0 +1,61 @@
+<article class="question-item">
+  <div class="question-main">
+    <span
+      class="question-status-icon"
+      [class.is-approved]="question().status === 'approved'"
+      [class.is-pending]="question().status !== 'approved'"
+      aria-hidden="true"
+    >
+      <span class="material-symbols-outlined">{{ statusIcon() }}</span>
+    </span>
+
+    <div class="question-content">
+      <a class="question-title text-headline-sm" href="#question-detail">
+        {{ question().title }}
+      </a>
+
+      <div class="question-meta text-body-sm text-muted">
+        <span class="text-code-sm question-code">{{ question().code }}</span>
+        <span>aberta {{ question().openedAgo }} por</span>
+        <a class="text-code-sm question-author" href="#author">
+          {{ question().authorHandle }}
+        </a>
+        <span aria-hidden="true">•</span>
+        <span class="badge badge-neutral badge-pill tag-chip">{{ question().subject }}</span>
+        <span class="badge badge-neutral badge-pill tag-chip">
+          Dificuldade: {{ question().difficulty }}
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <div class="question-actions">
+    <button
+      type="button"
+      class="upvote-btn text-body-sm"
+      [class.is-upvoted]="question().upvoted"
+      [attr.aria-pressed]="question().upvoted ? 'true' : 'false'"
+      [attr.aria-label]="'Curtir questão ' + question().code"
+      (click)="onUpvoteClick()"
+    >
+      <span class="material-symbols-outlined action-icon" aria-hidden="true">thumb_up</span>
+      <span class="text-code-sm upvote-count">{{ question().upvotes }}</span>
+    </button>
+
+    <div class="comments-count text-body-sm text-muted" aria-label="Comentários">
+      <span class="material-symbols-outlined action-icon" aria-hidden="true">
+        chat_bubble_outline
+      </span>
+      <span class="text-code-sm">{{ question().comments }}</span>
+    </div>
+
+    <span
+      class="badge badge-pill status-badge"
+      [class.badge-success]="question().status === 'approved'"
+      [class.badge-tertiary]="question().status === 'needs-review'"
+      [class.badge-danger]="question().status === 'revision-req'"
+    >
+      {{ statusLabel() }}
+    </span>
+  </div>
+</article>
