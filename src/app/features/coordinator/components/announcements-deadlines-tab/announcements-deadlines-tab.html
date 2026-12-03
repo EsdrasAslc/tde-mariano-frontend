@@ -1,0 +1,310 @@
+<div class="announcements-grid">
+  <!-- Coluna Esquerda: Comunicados -->
+  <div class="announcements-primary">
+    <section class="box panel-card" aria-labelledby="announcement-heading">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="material-symbols-outlined panel-icon" aria-hidden="true">mail</span>
+          <h2 id="announcement-heading" class="text-headline-sm">Enviar Comunicado por E-mail</h2>
+        </div>
+        <span class="text-code-sm text-muted">SMTP: academic-relay-01</span>
+      </div>
+
+      <form class="panel-body" (submit)="onSendAnnouncement($event)">
+        <fieldset class="recipient-fieldset">
+          <legend class="text-label-sm recipient-legend">Destinatários</legend>
+
+          <div class="recipient-radios">
+            <label class="radio-label text-label-md">
+              <input
+                type="radio"
+                name="recipient_scope"
+                value="all"
+                [checked]="recipientScope() === 'all'"
+                (change)="onScopeChange('all')"
+              />
+              <span>Todos os Professores do Curso</span>
+            </label>
+
+            <label class="radio-label text-label-md">
+              <input
+                type="radio"
+                name="recipient_scope"
+                value="specific"
+                [checked]="recipientScope() === 'specific'"
+                (change)="onScopeChange('specific')"
+              />
+              <span>Professor(es) Específico(s)</span>
+            </label>
+          </div>
+
+          <div class="token-box" [class.is-muted]="recipientScope() === 'all'">
+            @for (token of recipientTokens(); track token) {
+              <span class="token-chip text-code-sm">
+                <span>{{ token }}</span>
+                <button
+                  type="button"
+                  class="token-remove"
+                  [attr.aria-label]="'Remover ' + token"
+                  (click)="removeToken(token)"
+                >
+                  ×
+                </button>
+              </span>
+            }
+
+            <label class="sr-only" for="recipient-token-input">Adicionar destinatário</label>
+            <input
+              id="recipient-token-input"
+              type="text"
+              class="token-input text-code-sm"
+              placeholder="Adicionar @usuario e pressionar Enter..."
+              [disabled]="recipientScope() === 'all'"
+              [value]="tokenDraft()"
+              (input)="onTokenInput($event)"
+              (keydown)="onTokenKeydown($event)"
+            />
+          </div>
+        </fieldset>
+
+        <div class="form-group">
+          <label class="form-label" for="announcement-subject">Assunto</label>
+          <input
+            id="announcement-subject"
+            type="text"
+            class="form-input"
+            [value]="subject()"
+            (input)="onSubjectInput($event)"
+          />
+        </div>
+
+        <div class="markdown-editor-box">
+          <div class="markdown-editor-tabs">
+            <div class="tab-group" role="tablist" aria-label="Modo do editor de comunicado">
+              <button
+                type="button"
+                role="tab"
+                class="editor-tab text-label-md"
+                [class.is-active]="editorTab() === 'write'"
+                [attr.aria-selected]="editorTab() === 'write'"
+                (click)="editorTab.set('write')"
+              >
+                Escrever
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="editor-tab text-label-md"
+                [class.is-active]="editorTab() === 'preview'"
+                [attr.aria-selected]="editorTab() === 'preview'"
+                (click)="editorTab.set('preview')"
+              >
+                Pré-visualizar
+              </button>
+            </div>
+            <span class="text-code-sm text-subtle">Markdown suportado</span>
+          </div>
+
+          @if (editorTab() === 'write') {
+            <div class="markdown-editor-pane">
+              <label class="sr-only" for="announcement-body">Mensagem do comunicado</label>
+              <textarea
+                id="announcement-body"
+                rows="6"
+                class="announcement-textarea text-body-md"
+                [value]="body()"
+                (input)="onBodyInput($event)"
+              ></textarea>
+            </div>
+          } @else {
+            <div class="markdown-preview-pane text-body-md" [innerHTML]="previewHtml()"></div>
+          }
+        </div>
+
+        <div class="form-footer">
+          <p class="text-body-sm text-muted footer-note">
+            <span class="material-symbols-outlined footer-info-icon" aria-hidden="true">info</span>
+            <span>Os e-mails serão disparados imediatamente aos docentes selecionados.</span>
+          </p>
+
+          <button type="submit" class="btn btn-primary send-btn">
+            <span class="material-symbols-outlined btn-icon-sm" aria-hidden="true">send</span>
+            <span>Enviar Comunicado por E-mail</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="box panel-card" aria-labelledby="sent-log-heading">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="material-symbols-outlined panel-icon" aria-hidden="true">history</span>
+          <h3 id="sent-log-heading" class="text-headline-sm">Histórico de Comunicados Enviados</h3>
+        </div>
+        <span class="badge badge-neutral badge-pill">Últimos 30 dias</span>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr class="text-label-sm">
+              <th scope="col">Assunto</th>
+              <th scope="col">Público-alvo</th>
+              <th scope="col">Enviado em</th>
+              <th scope="col" class="col-right">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (entry of courseSentLog(); track entry.id) {
+              <tr>
+                <td class="text-label-md subject-cell">{{ entry.subject }}</td>
+                <td>
+                  <span
+                    class="audience-pill text-label-sm"
+                    [class.is-specific]="entry.isSpecific"
+                  >
+                    {{ entry.audienceLabel }}
+                  </span>
+                </td>
+                <td class="text-code-sm text-muted nowrap">{{ entry.dateSent }}</td>
+                <td class="col-right nowrap">
+                  <span class="badge badge-success badge-pill">
+                    <span class="status-dot" aria-hidden="true"></span>
+                    <span>{{ entry.status }}</span>
+                  </span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Coluna Direita: Prazos de Avaliação -->
+  <div class="announcements-secondary">
+    <section class="box panel-card" aria-labelledby="deadline-form-heading">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="material-symbols-outlined panel-icon" aria-hidden="true">
+            event_available
+          </span>
+          <h2 id="deadline-form-heading" class="text-headline-sm">
+            {{ editingDeadlineId() ? 'Editar Prazo de Entrega' : 'Definir Prazos de Entrega' }}
+          </h2>
+        </div>
+      </div>
+
+      <form class="panel-body" (submit)="onSaveDeadline($event)">
+        <div class="form-group">
+          <label class="form-label" for="deadline-label">Período / Avaliação</label>
+          <input
+            id="deadline-label"
+            type="text"
+            class="form-input"
+            placeholder="Ex.: Avaliação N1 - 2026.2"
+            [value]="deadlineLabel()"
+            (input)="onDeadlineLabelInput($event)"
+          />
+        </div>
+
+        <div class="deadline-two-col">
+          <div class="form-group">
+            <label class="form-label" for="deadline-scope">Turno / Escopo</label>
+            <select
+              id="deadline-scope"
+              class="form-input"
+              [value]="deadlineScope()"
+              (change)="onDeadlineScopeChange($event)"
+            >
+              @for (shift of shiftOptions; track shift) {
+                <option [value]="shift" [selected]="shift === deadlineScope()">{{ shift }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="deadline-datetime">Data e Hora</label>
+            <input
+              id="deadline-datetime"
+              type="text"
+              class="form-input text-code-sm"
+              placeholder="DD/MM/AAAA HH:MM"
+              [value]="deadlineDateTime()"
+              (input)="onDeadlineDateTimeInput($event)"
+            />
+          </div>
+        </div>
+
+        <div class="deadline-actions">
+          @if (editingDeadlineId()) {
+            <button type="button" class="btn btn-default" (click)="onCancelEditDeadline()">
+              Cancelar
+            </button>
+          }
+          <button type="submit" class="btn btn-default deadline-submit-btn">
+            <span class="material-symbols-outlined btn-icon-primary" aria-hidden="true">
+              add_alarm
+            </span>
+            <span>{{ editingDeadlineId() ? 'Salvar Alteração' : 'Definir Prazo' }}</span>
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <section class="box panel-card" aria-labelledby="active-deadlines-heading">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <span class="material-symbols-outlined panel-icon" aria-hidden="true">schedule</span>
+          <h3 id="active-deadlines-heading" class="text-headline-sm">Prazos Ativos</h3>
+        </div>
+        <span class="counter-pill">{{ courseDeadlines().length }}</span>
+      </div>
+
+      <div class="deadlines-list">
+        @for (dl of courseDeadlines(); track dl.id) {
+          <div class="deadline-row">
+            <div class="deadline-row-top">
+              <div class="deadline-meta">
+                <p class="text-label-md deadline-title">{{ dl.label }}</p>
+                <p class="text-body-sm text-muted">Escopo: {{ dl.scope }}</p>
+              </div>
+              <span
+                class="urgency-pill text-label-sm"
+                [class.is-urgent]="dl.urgency === 'urgent'"
+                [class.is-soon]="dl.urgency === 'soon'"
+              >
+                {{ dl.badgeLabel }}
+              </span>
+            </div>
+
+            <div class="deadline-row-bottom">
+              <span class="text-code-sm text-muted deadline-date">
+                <span class="material-symbols-outlined date-icon" aria-hidden="true">
+                  calendar_today
+                </span>
+                <span>{{ dl.dateTime }}</span>
+              </span>
+
+              <div class="row-actions text-body-sm">
+                <button type="button" class="text-action-btn" (click)="onEditDeadline(dl)">
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="text-action-btn text-action-btn--danger"
+                  (click)="onRemoveDeadline(dl.id)"
+                >
+                  Remover
+                </button>
+              </div>
+            </div>
+          </div>
+        } @empty {
+          <div class="empty-state text-body-sm text-muted">Nenhum prazo ativo cadastrado.</div>
+        }
+      </div>
+    </section>
+  </div>
+</div>
+

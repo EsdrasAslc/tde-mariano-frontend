@@ -1,0 +1,288 @@
+<div class="review-layout">
+  <!-- Painel Esquerdo: Lista de Disciplinas e Provas -->
+  <aside class="box review-sidebar" aria-label="Fila de provas enviadas para revisão">
+    <div class="sidebar-header">
+      <div class="sidebar-title-row">
+        <div class="sidebar-title-group">
+          <span class="material-symbols-outlined sidebar-icon" aria-hidden="true">fact_check</span>
+          <h2 class="text-headline-sm">Provas Enviadas</h2>
+        </div>
+        <span class="counter-pill">{{ pendingCount() }} pendente(s)</span>
+      </div>
+
+      <div class="search-wrap">
+        <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+        <label class="sr-only" for="exam-review-search">Filtrar por disciplina ou professor</label>
+        <input
+          id="exam-review-search"
+          type="search"
+          class="form-input search-input"
+          placeholder="Filtrar por disciplina ou professor..."
+          [value]="searchQuery()"
+          (input)="onSearchInput($event)"
+        />
+      </div>
+
+      <div class="filter-pills" role="group" aria-label="Filtrar por status da prova">
+        @for (pill of statusPills; track pill.value) {
+          <button
+            type="button"
+            class="filter-pill text-label-sm"
+            [class.is-active]="statusFilter() === pill.value"
+            (click)="statusFilter.set(pill.value)"
+          >
+            {{ pill.label }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <div class="disciplines-list">
+      @for (group of filteredGroups(); track group.id) {
+        <div class="discipline-group" [class.is-open]="isGroupExpanded(group.id)">
+          <button
+            type="button"
+            class="discipline-toggle"
+            [attr.aria-expanded]="isGroupExpanded(group.id)"
+            (click)="toggleGroup(group.id)"
+          >
+            <span
+              class="material-symbols-outlined chevron-icon"
+              [class.is-rotated]="isGroupExpanded(group.id)"
+              aria-hidden="true"
+            >
+              chevron_right
+            </span>
+
+            <div class="discipline-info">
+              <span class="text-label-md discipline-name">{{ group.name }}</span>
+              <div class="discipline-sub">
+                <span class="text-code-sm prof-handle">{{ group.professorHandle }}</span>
+                <span class="sep" aria-hidden="true">•</span>
+                <span class="shift-tag text-label-sm">{{ group.shift }}</span>
+              </div>
+              <span class="text-body-sm text-muted">
+                {{ group.pendingInGroup }} prova(s) aguardando revisão
+              </span>
+            </div>
+          </button>
+
+          @if (isGroupExpanded(group.id)) {
+            <div class="discipline-exams">
+              @for (exam of group.exams; track exam.id) {
+                <button
+                  type="button"
+                  class="exam-item"
+                  [class.is-selected]="selectedExam()?.id === exam.id"
+                  (click)="selectExam(exam.id)"
+                >
+                  <div class="exam-item-top">
+                    <span class="text-label-md exam-item-title">{{ exam.title }}</span>
+                    <span
+                      class="status-pill text-label-sm"
+                      [class.is-pending]="exam.status === 'pending'"
+                      [class.is-approved]="exam.status === 'approved'"
+                      [class.is-rejected]="exam.status === 'rejected'"
+                    >
+                      <span class="status-pill-dot" aria-hidden="true"></span>
+                      <span>{{ statusLabel(exam.status) }}</span>
+                    </span>
+                  </div>
+                  <div class="exam-item-meta text-body-sm text-muted">
+                    <span class="text-code-sm">{{ exam.cohort }}</span>
+                    <span>enviada {{ exam.submittedAgo }}</span>
+                  </div>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      } @empty {
+        <div class="empty-list text-body-sm text-muted">
+          Nenhuma prova encontrada para o filtro selecionado.
+        </div>
+      }
+    </div>
+  </aside>
+
+  <!-- Painel Direito: Inspeção da Prova e Decisão -->
+  @if (selectedExam(); as exam) {
+    <section class="review-main" aria-label="Inspeção da prova selecionada">
+      <div class="box exam-header-card">
+        <div class="exam-header-body">
+          <div class="exam-header-top">
+            <div>
+              <div class="exam-pr-row">
+                <span
+                  class="status-pill text-label-sm"
+                  [class.is-pending]="exam.status === 'pending'"
+                  [class.is-approved]="exam.status === 'approved'"
+                  [class.is-rejected]="exam.status === 'rejected'"
+                >
+                  {{ statusLabel(exam.status) }}
+                </span>
+                <span class="text-code-sm text-muted">{{ exam.prCode }}</span>
+              </div>
+              <h1 class="text-headline-md exam-main-title">{{ exam.fullTitle }}</h1>
+            </div>
+
+            <div class="exam-summary-chips">
+              <span class="summary-chip text-code-sm">
+                <span class="material-symbols-outlined chip-icon" aria-hidden="true">
+                  format_list_numbered
+                </span>
+                <span>{{ exam.questions.length }} Questões</span>
+              </span>
+              <span class="summary-chip summary-chip--accent text-code-sm">
+                <span class="material-symbols-outlined chip-icon" aria-hidden="true">grade</span>
+                <span>{{ exam.totalPoints }}</span>
+              </span>
+            </div>
+          </div>
+
+          <div class="exam-meta-bar text-body-sm text-muted">
+            <span class="meta-item">
+              <span class="material-symbols-outlined meta-icon" aria-hidden="true">person</span>
+              <span>
+                {{ exam.professorName }}
+                (<span class="text-code-sm prof-handle">{{ exam.professorHandle }}</span>)
+              </span>
+            </span>
+            <span class="meta-item">
+              <span class="material-symbols-outlined meta-icon" aria-hidden="true">groups</span>
+              <span>Turma: <strong class="text-code-sm meta-strong">{{ exam.cohort }}</strong></span>
+            </span>
+            <span class="meta-item">
+              <span class="material-symbols-outlined meta-icon" aria-hidden="true">schedule</span>
+              <span>Turno: <strong class="meta-strong">{{ exam.shift }}</strong></span>
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="questions-stack">
+        @for (q of exam.questions; track q.code) {
+          <article class="box question-card">
+            <div class="question-card-header">
+              <div class="question-id-group">
+                <span class="text-code-md question-code">{{ q.code }}</span>
+                <span class="text-label-sm text-muted">{{ q.topic }}</span>
+              </div>
+              <span class="counter-pill text-code-sm">{{ q.points }}</span>
+            </div>
+
+            <div class="question-card-body">
+              <div class="question-statement text-body-md" [innerHTML]="renderMath(q.statement)"></div>
+
+              @if (q.figureCaption) {
+                <figure class="question-figure">
+                  <svg
+                    class="figure-svg"
+                    viewBox="0 0 360 150"
+                    role="img"
+                    aria-label="Diagrama do primeiro quadrante do círculo unitário x² + y² = 1"
+                  >
+                    <rect x="0" y="0" width="360" height="150" fill="#ffffff" rx="6" />
+                    <line x1="60" y1="125" x2="310" y2="125" stroke="#424753" stroke-width="1.5" />
+                    <line x1="110" y1="20" x2="110" y2="138" stroke="#424753" stroke-width="1.5" />
+                    <path
+                      d="M 110 125 L 200 125 A 90 90 0 0 0 110 35 Z"
+                      fill="rgba(9, 105, 218, 0.16)"
+                      stroke="#0969da"
+                      stroke-width="2"
+                    />
+                    <text x="298" y="118" font-size="12" fill="#424753">x</text>
+                    <text x="118" y="28" font-size="12" fill="#424753">y</text>
+                    <text x="135" y="95" font-size="13" font-weight="600" fill="#0051ae">D (r ≤ 1)</text>
+                    <text x="196" y="140" font-size="11" fill="#57606a">1</text>
+                    <text x="95" y="40" font-size="11" fill="#57606a">1</text>
+                  </svg>
+                  <figcaption class="text-code-sm text-muted">{{ q.figureCaption }}</figcaption>
+                </figure>
+              }
+
+              <div class="alternatives-list">
+                @for (alt of q.alternatives; track alt.letter) {
+                  <div class="alt-row" [class.is-correct]="alt.isCorrect">
+                    <div class="alt-content">
+                      <span class="text-code-sm alt-letter">{{ alt.letter }})</span>
+                      <span class="alt-math text-code-md" [innerHTML]="renderMath(alt.content)"></span>
+                    </div>
+
+                    @if (alt.isCorrect) {
+                      <span class="badge badge-success badge-pill">
+                        <span class="material-symbols-outlined key-icon" aria-hidden="true">
+                          check_circle
+                        </span>
+                        <span>Gabarito</span>
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+
+      <!-- Caixa de Decisão do Coordenador -->
+      <div class="box decision-card">
+        <div class="decision-header">
+          <div class="decision-title-group">
+            <span class="material-symbols-outlined sidebar-icon" aria-hidden="true">rate_review</span>
+            <h3 class="text-headline-sm">Enviar Parecer de Revisão</h3>
+          </div>
+          <span class="text-code-sm text-muted">Markdown suportado</span>
+        </div>
+
+        <div class="decision-body">
+          @if (reviewBanner(); as banner) {
+            <div
+              class="flash"
+              [class.flash-success]="banner.kind === 'success'"
+              [class.flash-danger]="banner.kind === 'error'"
+              role="status"
+              aria-live="polite"
+            >
+              {{ banner.text }}
+            </div>
+          } @else if (exam.lastFeedback) {
+            <div class="flash flash-info text-body-sm">
+              <strong>Último parecer:</strong> {{ exam.lastFeedback }}
+            </div>
+          }
+
+          <label class="sr-only" for="coordinator-review-comment">
+            Comentário ou feedback de revisão para o professor
+          </label>
+          <textarea
+            id="coordinator-review-comment"
+            rows="4"
+            class="decision-textarea text-body-md"
+            placeholder="Deixe um comentário ou orientação de ajuste para o professor..."
+            [value]="reviewComment()"
+            (input)="onCommentInput($event)"
+          ></textarea>
+
+          <div class="decision-footer">
+            <span class="text-body-sm text-muted decision-hint">
+              <span class="material-symbols-outlined hint-icon" aria-hidden="true">info</span>
+              <span>Comentário obrigatório ao solicitar alterações ou rejeitar.</span>
+            </span>
+
+            <div class="decision-buttons">
+              <button type="button" class="btn btn-danger decision-btn" (click)="onRejectExam()">
+                Solicitar Alterações / Rejeitar
+              </button>
+              <button type="button" class="btn btn-primary decision-btn" (click)="onApproveExam()">
+                <span class="material-symbols-outlined btn-icon" aria-hidden="true">check</span>
+                <span>Aprovar Prova</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  }
+</div>
+

@@ -6,7 +6,10 @@ export type AppNavTabId =
   | 'academic-forum'
   | 'question-repository'
   | 'exam-assembly'
-  | 'question-studio';
+  | 'question-studio'
+  | 'exams-review'
+  | 'announcements-deadlines'
+  | 'course-settings';
 
 export interface AppNavTab {
   id: AppNavTabId;
@@ -53,6 +56,25 @@ export class Header {
       label: 'Estúdio de Questões',
       icon: 'edit_note',
       route: '/question-studio',
+    },
+    {
+      id: 'exams-review',
+      label: 'Revisão de Provas',
+      icon: 'fact_check',
+      route: '/coordinator/exams-review',
+      count: '2',
+    },
+    {
+      id: 'announcements-deadlines',
+      label: 'Avisos e Prazos',
+      icon: 'campaign',
+      route: '/coordinator/announcements-deadlines',
+    },
+    {
+      id: 'course-settings',
+      label: 'Gestão do Curso',
+      icon: 'settings',
+      route: '/coordinator/course-settings',
     },
   ];
 

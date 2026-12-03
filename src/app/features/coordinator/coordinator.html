@@ -1,0 +1,83 @@
+<div class="coordinator-page">
+  <app-header [activeTab]="activeTab()" roleLabel="Coordenador" />
+
+  <main class="coordinator-main">
+    <div class="coordinator-container">
+      <section class="coordinator-bar" aria-label="Seleção de curso do coordenador">
+        <div class="course-context-info">
+          <div class="course-context-badges">
+            <span class="badge badge-tertiary badge-pill">Painel do Coordenador</span>
+            <span class="text-code-sm course-code-badge">{{ selectedCourse().code }}</span>
+            <span class="text-body-sm text-muted">
+              Semestre {{ selectedCourse().term }} • {{ selectedCourse().shiftsLabel }}
+            </span>
+          </div>
+          <p class="text-body-sm text-muted">
+            Atuando em <strong class="course-name-strong">{{ selectedCourse().name }}</strong>
+          </p>
+        </div>
+
+        <div class="course-switcher">
+          <label for="coordinator-course-select" class="text-label-sm switcher-label">
+            <span class="material-symbols-outlined switcher-icon" aria-hidden="true">school</span>
+            <span>Curso em atuação</span>
+          </label>
+
+          <div class="switcher-select-wrap">
+            <select
+              id="coordinator-course-select"
+              class="form-input switcher-select text-label-md"
+              [value]="selectedCourseId()"
+              (change)="onCourseChange($event)"
+            >
+              @for (course of courses; track course.id) {
+                <option [value]="course.id" [selected]="course.id === selectedCourseId()">
+                  {{ course.code }} — {{ course.name }}
+                </option>
+              }
+            </select>
+            <span class="material-symbols-outlined select-chevron" aria-hidden="true">
+              unfold_more
+            </span>
+          </div>
+
+          <span class="counter-pill" title="Quantidade de cursos em que você está alocado">
+            {{ courses.length }} cursos
+          </span>
+        </div>
+      </section>
+
+      @switch (activeTab()) {
+        @case ('exams-review') {
+          <app-exam-review-tab [course]="selectedCourse()" (notify)="onNotify($event)" />
+        }
+        @case ('announcements-deadlines') {
+          <app-announcements-deadlines-tab
+            [course]="selectedCourse()"
+            (notify)="onNotify($event)"
+          />
+        }
+        @case ('course-settings') {
+          <app-course-management-tab [course]="selectedCourse()" (notify)="onNotify($event)" />
+        }
+      }
+    </div>
+  </main>
+
+  @if (toast(); as feedback) {
+    <div
+      class="coordinator-toast text-body-sm"
+      [class.is-success]="feedback.kind === 'success'"
+      [class.is-danger]="feedback.kind === 'danger'"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="material-symbols-outlined toast-icon" aria-hidden="true">
+        {{ feedback.kind === 'danger' ? 'error' : feedback.kind === 'success' ? 'check_circle' : 'info' }}
+      </span>
+      <span>{{ feedback.message }}</span>
+    </div>
+  }
+
+  <app-footer />
+</div>
