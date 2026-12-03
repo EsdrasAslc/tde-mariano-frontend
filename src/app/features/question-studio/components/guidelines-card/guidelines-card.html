@@ -1,0 +1,18 @@
+<section class="box guidelines-card" aria-labelledby="guidelines-heading">
+  <h3 id="guidelines-heading" class="guidelines-title text-label-md">
+    <span class="material-symbols-outlined guidelines-icon" aria-hidden="true">verified_user</span>
+    <span>Diretrizes de Revisão por Pares</span>
+  </h3>
+
+  <ul class="guidelines-list text-body-sm">
+    @for (item of guidelines(); track item.id) {
+      <li class="guideline-item" [class.is-passed]="item.passed">
+        <span class="material-symbols-outlined guideline-check" aria-hidden="true">
+          {{ item.passed ? 'check' : 'radio_button_unchecked' }}
+        </span>
+        <span>{{ item.text }}</span>
+      </li>
+    }
+  </ul>
+</section>
+

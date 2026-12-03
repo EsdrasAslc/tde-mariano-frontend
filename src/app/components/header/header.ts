@@ -52,7 +52,7 @@ export class Header {
       id: 'question-studio',
       label: 'Estúdio de Questões',
       icon: 'edit_note',
-      route: '/dashboard',
+      route: '/question-studio',
     },
   ];
 

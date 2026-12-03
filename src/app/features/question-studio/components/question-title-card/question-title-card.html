@@ -1,0 +1,25 @@
+<section class="box title-card" aria-labelledby="question-title-label">
+  <div class="title-card-header">
+    <label id="question-title-label" class="title-label text-label-md" for="question-title-input">
+      <span class="material-symbols-outlined title-icon" aria-hidden="true">title</span>
+      <span>Título da Questão / Identificador Canônico</span>
+    </label>
+    <span class="text-code-sm text-subtle">Markdown habilitado</span>
+  </div>
+
+  <input
+    id="question-title-input"
+    type="text"
+    class="form-input title-input text-headline-sm"
+    placeholder="Ex.: Movimento restrito de partícula em superfície paraboloide via mecânica Lagrangiana"
+    [value]="title()"
+    (input)="onTitleInput($event)"
+  />
+
+  <div class="meta-badges text-code-sm" aria-label="Metadados rápidos da questão">
+    <span class="meta-chip">UID: {{ uid() }}</span>
+    <span class="meta-chip">Domínio: {{ domainLabel() }}</span>
+    <span class="meta-chip meta-chip--strong">{{ formatBadge() }}</span>
+  </div>
+</section>
+

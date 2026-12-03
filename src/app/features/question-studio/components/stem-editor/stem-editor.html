@@ -1,0 +1,245 @@
+<section class="box editor-card" aria-label="Editor de enunciado da questão">
+  <div class="editor-header">
+    <div class="editor-tabs" role="tablist" aria-label="Modo de visualização do enunciado">
+      <button
+        id="tab-write"
+        type="button"
+        role="tab"
+        class="editor-tab text-label-md"
+        [class.is-active]="activeTab() === 'write'"
+        [attr.aria-selected]="activeTab() === 'write'"
+        aria-controls="panel-write"
+        (click)="switchTab('write')"
+      >
+        <span class="material-symbols-outlined tab-icon" aria-hidden="true">edit</span>
+        <span>Escrever</span>
+      </button>
+
+      <button
+        id="tab-preview"
+        type="button"
+        role="tab"
+        class="editor-tab text-label-md"
+        [class.is-active]="activeTab() === 'preview'"
+        [attr.aria-selected]="activeTab() === 'preview'"
+        aria-controls="panel-preview"
+        (click)="switchTab('preview')"
+      >
+        <span class="material-symbols-outlined tab-icon" aria-hidden="true">visibility</span>
+        <span>Pré-visualizar Enunciado</span>
+      </button>
+    </div>
+
+    <div class="editor-toolbar" role="toolbar" aria-label="Formatação Markdown, Código e LaTeX">
+      <button
+        type="button"
+        class="toolbar-btn"
+        title="Negrito"
+        aria-label="Inserir negrito"
+        (click)="applyToolbar('bold')"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">format_bold</span>
+      </button>
+      <button
+        type="button"
+        class="toolbar-btn"
+        title="Itálico"
+        aria-label="Inserir itálico"
+        (click)="applyToolbar('italic')"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">format_italic</span>
+      </button>
+      <button
+        type="button"
+        class="toolbar-btn"
+        title="Código inline"
+        aria-label="Inserir código inline"
+        (click)="applyToolbar('code')"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">code</span>
+      </button>
+
+      <span class="toolbar-divider" aria-hidden="true"></span>
+
+      <div
+        class="code-lang-group"
+        [class.is-block-active]="activeCodeBlock() !== null"
+        [title]="
+          activeCodeBlock()
+            ? 'Editando a linguagem do bloco de código atual'
+            : 'Linguagem base para o próximo bloco de código'
+        "
+      >
+        <label class="sr-only" for="code-language-select">Linguagem do bloco de código</label>
+        <select
+          id="code-language-select"
+          class="code-lang-select text-code-sm"
+          [value]="selectedLanguage()"
+          (change)="onLanguageSelect($event)"
+        >
+          @for (lang of codeLanguages; track lang.id) {
+            <option [value]="lang.id" [selected]="lang.id === selectedLanguage()">
+              {{ lang.label }}
+            </option>
+          }
+        </select>
+
+        <button
+          type="button"
+          class="toolbar-btn toolbar-btn--codeblock text-label-sm"
+          title="Inserir bloco de código com a linguagem selecionada"
+          aria-label="Inserir bloco de código"
+          (click)="applyToolbar('code-block')"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">data_object</span>
+          <span class="toolbar-btn-text">Bloco</span>
+        </button>
+      </div>
+
+      <span class="toolbar-divider" aria-hidden="true"></span>
+
+      <button
+        type="button"
+        class="toolbar-btn toolbar-btn--latex text-code-sm"
+        title="Equação LaTeX ($$)"
+        aria-label="Inserir equação LaTeX"
+        (click)="applyToolbar('latex')"
+      >
+        $$
+      </button>
+      <button
+        type="button"
+        class="toolbar-btn"
+        title="Inserir tabela"
+        aria-label="Inserir tabela Markdown"
+        (click)="applyToolbar('table')"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">table</span>
+      </button>
+      <button
+        type="button"
+        class="toolbar-btn"
+        title="Anexar diagrama ou imagem"
+        aria-label="Anexar diagrama ou imagem"
+        (click)="applyToolbar('image')"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">image</span>
+      </button>
+    </div>
+  </div>
+
+  @if (activeTab() === 'write') {
+    <div id="panel-write" role="tabpanel" aria-labelledby="tab-write" class="editor-body">
+      <label class="sr-only" for="stem-textarea">Enunciado da questão em Markdown, Código e LaTeX</label>
+      <textarea
+        #stemTextarea
+        id="stem-textarea"
+        class="stem-textarea text-code-md"
+        rows="8"
+        spellcheck="false"
+        placeholder="Escreva o enunciado usando Markdown, blocos de código (```linguagem) e equações KaTeX ($inline$ ou $$bloco$$)..."
+        [value]="stem()"
+        (input)="onStemInput($event)"
+        (keydown)="onTextareaKeydown($event)"
+        (click)="onCursorChange($event)"
+        (keyup)="onCursorChange($event)"
+        (select)="onCursorChange($event)"
+      ></textarea>
+
+      <input
+        #fileInput
+        type="file"
+        class="sr-only"
+        multiple
+        accept=".svg,.png,.jpg,.jpeg,.webp,.pdf"
+        (change)="onFileSelected($event)"
+      />
+
+      <div
+        class="dropzone"
+        [class.is-dragging]="isDragging()"
+        role="region"
+        aria-label="Anexos técnicos e diagramas"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)"
+      >
+        <button type="button" class="dropzone-trigger text-label-md" (click)="openFilePicker()">
+          <span class="material-symbols-outlined dropzone-icon" aria-hidden="true">upload_file</span>
+          <span>
+            Anexe figuras técnicas, esquemas ou SVGs arrastando e soltando ou clicando para
+            selecionar.
+          </span>
+        </button>
+
+        @if (attachments().length > 0) {
+          <div class="attachments-list">
+            @for (file of attachments(); track file.id) {
+              <div class="attachment-pill text-body-sm">
+                <span class="material-symbols-outlined attachment-check" aria-hidden="true">
+                  check_circle
+                </span>
+                <span class="text-code-sm attachment-name">{{ file.name }}</span>
+                <span class="text-code-sm text-subtle">({{ file.sizeLabel }})</span>
+                <span class="badge badge-success attachment-badge">
+                  {{ file.status === 'uploaded' ? 'Enviado' : 'Local' }}
+                </span>
+                <button
+                  type="button"
+                  class="btn-icon attachment-remove"
+                  [attr.aria-label]="'Remover anexo ' + file.name"
+                  title="Remover arquivo"
+                  (click)="removeAttachment.emit(file.id)"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  } @else {
+    <div id="panel-preview" role="tabpanel" aria-labelledby="tab-preview" class="editor-body">
+      <div class="preview-surface text-body-md">
+        <div class="preview-markdown" [innerHTML]="previewHtml()"></div>
+
+        @if (attachments().length > 0) {
+          <div class="preview-attachments">
+            @for (file of attachments(); track file.id) {
+              <div class="preview-attachment-card">
+                <div class="preview-attachment-thumb" aria-hidden="true">
+                  <span class="material-symbols-outlined">architecture</span>
+                </div>
+                <div class="preview-attachment-meta">
+                  <div class="text-code-sm preview-attachment-title">{{ file.name }}</div>
+                  <div class="text-body-sm text-subtle">
+                    {{
+                      file.description ||
+                        'Anexo técnico vinculado ao enunciado (' + file.sizeLabel + ')'
+                    }}
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="editor-footer text-body-sm">
+    <span class="parser-indicator text-code-sm">
+      <span class="material-symbols-outlined parser-icon" aria-hidden="true">verified</span>
+      <span>KaTeX + Highlight.js • Tab indenta • Shift+Tab desindenta • Esc sai</span>
+    </span>
+    <a
+      class="link-primary text-label-sm"
+      href="https://katex.org/docs/supported.html"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Guia rápido de LaTeX
+    </a>
+  </div>
+</section>

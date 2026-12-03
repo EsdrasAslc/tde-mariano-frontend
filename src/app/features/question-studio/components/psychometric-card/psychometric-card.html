@@ -1,0 +1,65 @@
+<section class="box psychometric-card" aria-labelledby="psychometric-heading">
+  <div class="psychometric-header">
+    <h3 id="psychometric-heading" class="psychometric-title text-label-md">
+      <span class="material-symbols-outlined psychometric-icon" aria-hidden="true">analytics</span>
+      <span>Estimação de Resposta ao Item</span>
+    </h3>
+    <span class="text-code-sm psychometric-model">TRI 2PL</span>
+  </div>
+
+  <p class="text-body-sm text-muted">
+    Parâmetro estimado de discriminação (a) e limiar de dificuldade (b) calibrados sobre o histórico
+    da turma {{ courseCode() }}.
+  </p>
+
+  <div class="metrics-grid">
+    <div class="metric-tile">
+      <span class="text-code-sm text-subtle">Discriminação (a)</span>
+      <span class="text-headline-sm metric-value">{{ estimate().discrimination }}</span>
+      <span class="metric-caption metric-caption--secondary">
+        {{ estimate().discriminationLabel }}
+      </span>
+    </div>
+
+    <div class="metric-tile">
+      <span class="text-code-sm text-subtle">Dificuldade (b)</span>
+      <span class="text-headline-sm metric-value">{{ estimate().difficulty }}</span>
+      <span class="metric-caption metric-caption--tertiary">
+        {{ estimate().difficultyLabel }}
+      </span>
+    </div>
+  </div>
+
+  <div class="icc-box">
+    <div class="icc-header text-code-sm text-subtle">
+      <span>Curva Característica do Item (CCI)</span>
+      <span>θ [-3, +3]</span>
+    </div>
+
+    <svg
+      class="icc-svg"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 200 40"
+      role="img"
+      aria-label="Gráfico ilustrativo da Curva Característica do Item"
+    >
+      <path
+        [attr.d]="estimate().curvePath"
+        stroke="currentColor"
+        stroke-linecap="round"
+        stroke-width="2"
+      ></path>
+      <line
+        opacity="0.4"
+        stroke="currentColor"
+        stroke-dasharray="2,2"
+        [attr.x1]="estimate().inflectionX"
+        [attr.x2]="estimate().inflectionX"
+        y1="0"
+        y2="40"
+      ></line>
+    </svg>
+  </div>
+</section>
+

@@ -1,0 +1,21 @@
+<div class="studio-subheader">
+  <nav class="studio-breadcrumb text-body-sm" aria-label="Localização atual no estúdio">
+    <a routerLink="/dashboard" class="crumb-link">{{ university() }}</a>
+    <span class="crumb-sep" aria-hidden="true">/</span>
+    <a routerLink="/dashboard" class="crumb-link">banco-de-questoes</a>
+    <span class="crumb-sep" aria-hidden="true">/</span>
+    <a routerLink="/dashboard" class="crumb-link crumb-link--regular">questoes</a>
+    <span class="crumb-sep" aria-hidden="true">/</span>
+    <span class="crumb-current text-label-md" aria-current="page">nova</span>
+    <span class="stem-id-pill text-label-sm">Stem ID: {{ stemId() }}</span>
+  </nav>
+
+  <div class="studio-status">
+    <span class="badge badge-success badge-pill">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span>{{ statusLabel() }}</span>
+    </span>
+    <span class="text-code-sm text-subtle">{{ schemaVersion() }}</span>
+  </div>
+</div>
+

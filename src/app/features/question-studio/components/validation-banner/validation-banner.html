@@ -1,0 +1,36 @@
+<section
+  class="validation-banner"
+  [class.is-valid]="validation().isValid"
+  [class.is-invalid]="!validation().isValid"
+  role="status"
+  aria-live="polite"
+>
+  <div class="validation-main">
+    <span class="material-symbols-outlined validation-icon" aria-hidden="true">
+      {{ validation().isValid ? 'check_circle' : 'error' }}
+    </span>
+
+    <div class="validation-text">
+      @if (validation().isValid) {
+        <span class="text-label-md validation-title">
+          Sintaxe KaTeX Válida • 0 Erros de Delimitador • Gabarito sem ambiguidades
+        </span>
+      } @else {
+        <span class="text-label-md validation-title">
+          {{ validation().katexErrors.length }} erro(s) de KaTeX •
+          {{ validation().missingRequirements.length }} pendência(s) de preenchimento
+        </span>
+        <span class="text-body-sm validation-detail">
+          {{ validation().katexErrors[0] || validation().missingRequirements[0] }}
+        </span>
+      }
+
+      <span class="text-code-sm validation-hash">Hash: {{ validation().contentHash }}</span>
+    </div>
+  </div>
+
+  <span class="validation-pill text-code-sm">
+    {{ validation().isValid ? 'CI Pass' : 'Revisar' }}
+  </span>
+</section>
+

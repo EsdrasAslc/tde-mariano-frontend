@@ -1,0 +1,51 @@
+:host {
+  display: block;
+}
+
+.guidelines-card {
+  padding: var(--space-md);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.guidelines-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.guidelines-icon {
+  color: var(--color-outline);
+}
+
+.guidelines-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--color-on-surface-variant);
+}
+
+.guideline-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.guideline-check {
+  font-size: 16px;
+  margin-top: 1px;
+  color: var(--color-outline);
+  flex-shrink: 0;
+}
+
+.guideline-item.is-passed .guideline-check {
+  color: var(--color-secondary);
+}
+

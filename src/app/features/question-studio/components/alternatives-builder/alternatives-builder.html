@@ -1,0 +1,259 @@
+<section class="box alternatives-card" aria-labelledby="alternatives-heading">
+  <div class="alternatives-header">
+    <div>
+      <h2 id="alternatives-heading" class="alternatives-title text-headline-sm">
+        <span class="material-symbols-outlined alternatives-icon" aria-hidden="true">tune</span>
+        <span>{{ headerTitle() }}</span>
+      </h2>
+      <p class="text-body-sm text-muted">{{ headerSubtitle() }}</p>
+    </div>
+
+    <span
+      class="badge"
+      [class.badge-success]="isStatusHealthy()"
+      [class.badge-danger]="!isStatusHealthy()"
+    >
+      {{ statusBadgeLabel() }}
+    </span>
+  </div>
+
+  <div class="alternatives-body">
+    @switch (format()) {
+      @case ('single-choice') {
+        <div class="options-list" role="radiogroup" aria-label="Alternativas de múltipla escolha">
+          @for (option of alternatives(); track option.id) {
+            <div class="option-row" [class.is-correct]="option.isCorrect">
+              @if (option.isCorrect) {
+                <div class="option-stripe" aria-hidden="true"></div>
+              }
+
+              <div class="option-selector">
+                <input
+                  [id]="option.id"
+                  type="radio"
+                  name="official_answer_key"
+                  class="option-control"
+                  [checked]="option.isCorrect"
+                  (change)="selectSingleKey.emit(option.id)"
+                />
+                <label
+                  [for]="option.id"
+                  class="option-letter text-code-md"
+                  [class.is-correct]="option.isCorrect"
+                >
+                  {{ option.label }}
+                </label>
+              </div>
+
+              <div class="option-fields">
+                @if (option.isCorrect) {
+                  <div class="option-official-bar">
+                    <span class="badge badge-success">
+                      <span class="material-symbols-outlined badge-icon" aria-hidden="true">
+                        check
+                      </span>
+                      <span>Gabarito Oficial</span>
+                    </span>
+                    <span class="text-code-sm official-tag">Canônico Verificado</span>
+                  </div>
+                }
+
+                <div class="option-field-row">
+                  <label [for]="option.id + '-expr'" class="option-field-label text-label-sm">
+                    Expressão / Texto
+                  </label>
+                  <input
+                    [id]="option.id + '-expr'"
+                    type="text"
+                    class="option-input text-code-sm"
+                    [class.is-correct]="option.isCorrect"
+                    [value]="option.expression"
+                    (input)="onAlternativeField(option.id, 'expression', $event)"
+                  />
+                </div>
+
+                @if (option.expression.includes('$')) {
+                  <div
+                    class="option-katex-preview text-body-sm"
+                    aria-label="Pré-visualização da fórmula"
+                    [innerHTML]="renderPreview(option.expression)"
+                  ></div>
+                }
+
+                <div class="option-field-row">
+                  <label [for]="option.id + '-rat'" class="option-field-label text-label-sm">
+                    {{ option.isCorrect ? 'Justificativa Pedagógica' : 'Justificativa do Distrator' }}
+                  </label>
+                  <input
+                    [id]="option.id + '-rat'"
+                    type="text"
+                    class="option-input option-input--rationale text-body-sm"
+                    [class.is-correct]="option.isCorrect"
+                    [value]="option.rationale"
+                    (input)="onAlternativeField(option.id, 'rationale', $event)"
+                  />
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @case ('multi-select') {
+        <div class="options-list" role="group" aria-label="Alternativas de múltipla seleção">
+          @for (option of alternatives(); track option.id) {
+            <div class="option-row" [class.is-correct]="option.isCorrect">
+              @if (option.isCorrect) {
+                <div class="option-stripe" aria-hidden="true"></div>
+              }
+
+              <div class="option-selector">
+                <input
+                  [id]="option.id"
+                  type="checkbox"
+                  class="option-control"
+                  [checked]="option.isCorrect"
+                  (change)="toggleMultiKey.emit(option.id)"
+                />
+                <label
+                  [for]="option.id"
+                  class="option-letter text-code-md"
+                  [class.is-correct]="option.isCorrect"
+                >
+                  {{ option.label }}
+                </label>
+              </div>
+
+              <div class="option-fields">
+                @if (option.isCorrect) {
+                  <div class="option-official-bar">
+                    <span class="badge badge-success">
+                      <span class="material-symbols-outlined badge-icon" aria-hidden="true">
+                        check
+                      </span>
+                      <span>Alternativa Correta</span>
+                    </span>
+                  </div>
+                }
+
+                <div class="option-field-row">
+                  <label [for]="option.id + '-expr'" class="option-field-label text-label-sm">
+                    Expressão / Texto
+                  </label>
+                  <input
+                    [id]="option.id + '-expr'"
+                    type="text"
+                    class="option-input text-code-sm"
+                    [class.is-correct]="option.isCorrect"
+                    [value]="option.expression"
+                    (input)="onAlternativeField(option.id, 'expression', $event)"
+                  />
+                </div>
+
+                @if (option.expression.includes('$')) {
+                  <div
+                    class="option-katex-preview text-body-sm"
+                    [innerHTML]="renderPreview(option.expression)"
+                  ></div>
+                }
+
+                <div class="option-field-row">
+                  <label [for]="option.id + '-rat'" class="option-field-label text-label-sm">
+                    {{ option.isCorrect ? 'Justificativa Pedagógica' : 'Justificativa do Distrator' }}
+                  </label>
+                  <input
+                    [id]="option.id + '-rat'"
+                    type="text"
+                    class="option-input option-input--rationale text-body-sm"
+                    [class.is-correct]="option.isCorrect"
+                    [value]="option.rationale"
+                    (input)="onAlternativeField(option.id, 'rationale', $event)"
+                  />
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
+
+      @case ('free-proof') {
+        <div class="structured-answer">
+          <div class="form-group">
+            <label for="free-proof-solution" class="form-label">
+              Solução / Derivação Esperada (Markdown + LaTeX)
+            </label>
+            <textarea
+              id="free-proof-solution"
+              rows="4"
+              class="structured-textarea text-code-md"
+              [value]="freeProof().expectedSolution"
+              (input)="onFreeProofField('expectedSolution', $event)"
+            ></textarea>
+            @if (freeProof().expectedSolution.trim()) {
+              <div
+                class="option-katex-preview text-body-sm"
+                [innerHTML]="renderPreview(freeProof().expectedSolution)"
+              ></div>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="free-proof-rubric" class="form-label">
+              Critérios de Correção / Rubrica
+            </label>
+            <textarea
+              id="free-proof-rubric"
+              rows="3"
+              class="structured-textarea text-body-md"
+              [value]="freeProof().gradingRubric"
+              (input)="onFreeProofField('gradingRubric', $event)"
+            ></textarea>
+          </div>
+        </div>
+      }
+
+      @case ('numerical') {
+        <div class="numerical-grid">
+          <div class="form-group">
+            <label for="numerical-value" class="form-label">Valor Esperado</label>
+            <input
+              id="numerical-value"
+              type="text"
+              inputmode="decimal"
+              class="form-input text-code-md"
+              placeholder="Ex.: 1.414"
+              [value]="numerical().expectedValue"
+              (input)="onNumericalField('expectedValue', $event)"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="numerical-tolerance" class="form-label">Tolerância (±)</label>
+            <input
+              id="numerical-tolerance"
+              type="text"
+              inputmode="decimal"
+              class="form-input text-code-md"
+              placeholder="Ex.: 0.01"
+              [value]="numerical().tolerance"
+              (input)="onNumericalField('tolerance', $event)"
+            />
+          </div>
+
+          <div class="form-group">
+            <label for="numerical-unit" class="form-label">Unidade</label>
+            <input
+              id="numerical-unit"
+              type="text"
+              class="form-input text-code-md"
+              placeholder="Ex.: m/s², rad/s, J"
+              [value]="numerical().unit"
+              (input)="onNumericalField('unit', $event)"
+            />
+          </div>
+        </div>
+      }
+    }
+  </div>
+</section>
+

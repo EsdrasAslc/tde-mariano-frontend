@@ -1,0 +1,111 @@
+<section class="box taxonomy-card" aria-labelledby="taxonomy-heading">
+  <div class="taxonomy-header">
+    <h3 id="taxonomy-heading" class="taxonomy-title text-label-md">
+      <span class="material-symbols-outlined taxonomy-icon" aria-hidden="true">list_alt</span>
+      <span>Taxonomia Acadêmica</span>
+    </h3>
+    <span class="text-code-sm text-subtle">Obrigatório</span>
+  </div>
+
+  <div class="taxonomy-field">
+    <label for="taxonomy-department" class="taxonomy-label text-label-sm">
+      Departamento e Disciplina
+    </label>
+    <div class="select-wrapper">
+      <select
+        id="taxonomy-department"
+        class="taxonomy-select text-body-sm"
+        [value]="taxonomy().departmentId"
+        (change)="onDepartmentChange($event)"
+      >
+        @for (dept of departments; track dept.id) {
+          <option [value]="dept.id" [selected]="dept.id === taxonomy().departmentId">
+            {{ dept.name }}
+          </option>
+        }
+      </select>
+      <span class="material-symbols-outlined select-chevron" aria-hidden="true">unfold_more</span>
+    </div>
+  </div>
+
+  <div class="taxonomy-field">
+    <label for="taxonomy-topic" class="taxonomy-label text-label-sm">Módulo / Unidade</label>
+    <div class="select-wrapper">
+      <select
+        id="taxonomy-topic"
+        class="taxonomy-select text-body-sm"
+        [value]="taxonomy().topicId"
+        (change)="onTopicChange($event)"
+      >
+        @for (topic of currentTopics(); track topic.id) {
+          <option [value]="topic.id" [selected]="topic.id === taxonomy().topicId">
+            {{ topic.name }}
+          </option>
+        }
+      </select>
+      <span class="material-symbols-outlined select-chevron" aria-hidden="true">unfold_more</span>
+    </div>
+  </div>
+
+  <div class="taxonomy-field">
+    <label for="taxonomy-bloom" class="taxonomy-label text-label-sm">
+      Nível da Taxonomia de Bloom
+    </label>
+    <div class="select-wrapper">
+      <select
+        id="taxonomy-bloom"
+        class="taxonomy-select text-body-sm"
+        [value]="taxonomy().bloomLevel"
+        (change)="onBloomChange($event)"
+      >
+        @for (bloom of bloomOptions; track bloom.value) {
+          <option [value]="bloom.value" [selected]="bloom.value === taxonomy().bloomLevel">
+            {{ bloom.label }}
+          </option>
+        }
+      </select>
+      <span class="material-symbols-outlined select-chevron" aria-hidden="true">unfold_more</span>
+    </div>
+  </div>
+
+  <div class="taxonomy-field">
+    <label for="taxonomy-difficulty" class="taxonomy-label text-label-sm">
+      Nível de Dificuldade
+    </label>
+    <div class="select-wrapper">
+      <select
+        id="taxonomy-difficulty"
+        class="taxonomy-select text-body-sm"
+        [value]="taxonomy().difficulty"
+        (change)="onDifficultyChange($event)"
+      >
+        @for (diff of difficultyOptions; track diff.value) {
+          <option [value]="diff.value" [selected]="diff.value === taxonomy().difficulty">
+            {{ diff.label }}
+          </option>
+        }
+      </select>
+      <span class="material-symbols-outlined select-chevron" aria-hidden="true">unfold_more</span>
+    </div>
+  </div>
+
+  <div class="taxonomy-field">
+    <label for="taxonomy-format" class="taxonomy-label text-label-sm">Formato da Avaliação</label>
+    <div class="select-wrapper">
+      <select
+        id="taxonomy-format"
+        class="taxonomy-select text-body-sm"
+        [value]="taxonomy().format"
+        (change)="onFormatChange($event)"
+      >
+        @for (fmt of formatOptions; track fmt.value) {
+          <option [value]="fmt.value" [selected]="fmt.value === taxonomy().format">
+            {{ fmt.label }}
+          </option>
+        }
+      </select>
+      <span class="material-symbols-outlined select-chevron" aria-hidden="true">unfold_more</span>
+    </div>
+  </div>
+</section>
+

@@ -1,0 +1,88 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.studio-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface);
+}
+
+.studio-main {
+  flex: 1;
+  width: 100%;
+}
+
+.studio-container {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: var(--space-md) var(--margin) var(--space-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.studio-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  align-items: start;
+}
+
+.studio-primary-col,
+.studio-sidebar-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-lg);
+  min-width: 0;
+}
+
+.studio-toast {
+  position: fixed;
+  right: var(--space-lg);
+  bottom: 84px;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-sm);
+  padding: 10px 16px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-container-highest);
+  border: 1px solid var(--color-border-default);
+  color: var(--color-on-surface);
+  box-shadow: var(--shadow-level-3);
+}
+
+.studio-toast.is-success .toast-icon {
+  color: var(--color-secondary);
+}
+
+.studio-toast.is-danger {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-fg);
+}
+
+.toast-icon {
+  font-size: 18px;
+  color: var(--color-primary-container);
+}
+
+@media (min-width: 768px) {
+  .studio-container {
+    padding: var(--space-md) var(--margin-tablet) var(--space-xl);
+  }
+}
+
+@media (min-width: 1024px) {
+  .studio-container {
+    padding: var(--space-md) var(--margin-desktop) var(--space-xl);
+  }
+
+  .studio-grid {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+}
+

@@ -1,0 +1,90 @@
+:host {
+  display: block;
+}
+
+.psychometric-card {
+  padding: var(--space-md);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-sm);
+}
+
+.psychometric-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.psychometric-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--color-on-surface);
+}
+
+.psychometric-icon {
+  color: var(--color-secondary);
+}
+
+.psychometric-model {
+  color: var(--color-secondary);
+  font-weight: 600;
+}
+
+.metrics-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-sm);
+  padding-top: var(--space-xs);
+}
+
+.metric-tile {
+  padding: 10px;
+  border-radius: var(--radius-default);
+  background-color: var(--color-surface-container-low);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metric-value {
+  color: var(--color-on-surface);
+}
+
+.metric-caption {
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.metric-caption--secondary {
+  color: var(--color-secondary);
+}
+
+.metric-caption--tertiary {
+  color: var(--color-tertiary);
+}
+
+.icc-box {
+  margin-top: var(--space-xs);
+  padding: 10px;
+  border-radius: var(--radius-default);
+  background-color: var(--color-surface-container-low);
+}
+
+.icc-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.icc-svg {
+  width: 100%;
+  height: 48px;
+  color: var(--color-primary);
+  display: block;
+}
+

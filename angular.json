@@ -26,6 +26,8 @@
               }
             ],
             "styles": [
+              "node_modules/katex/dist/katex.min.css",
+              "node_modules/highlight.js/styles/github.min.css",
               "src/styles.css"
             ],
             "server": "src/main.server.ts",

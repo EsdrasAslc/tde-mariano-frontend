@@ -1,0 +1,84 @@
+<div class="studio-page">
+  <app-header activeTab="question-studio" />
+
+  <main class="studio-main">
+    <div class="studio-container">
+      <app-studio-breadcrumb [stemId]="draft().stemId" />
+
+      <div class="studio-grid">
+        <div class="studio-primary-col">
+          <app-question-title-card
+            [title]="draft().title"
+            (titleChange)="onTitleChange($event)"
+            [uid]="draft().uid"
+            [domainLabel]="selectedDepartment().domain"
+            [formatBadge]="formatBadgeLabel()"
+          />
+
+          <app-stem-editor
+            [stem]="draft().stem"
+            (stemChange)="onStemChange($event)"
+            [attachments]="draft().attachments"
+            (addFiles)="onAddFiles($event)"
+            (removeAttachment)="onRemoveAttachment($event)"
+          />
+
+          <app-alternatives-builder
+            [format]="draft().taxonomy.format"
+            [alternatives]="draft().alternatives"
+            [freeProof]="draft().freeProof"
+            [numerical]="draft().numerical"
+            (selectSingleKey)="onSelectSingleKey($event)"
+            (toggleMultiKey)="onToggleMultiKey($event)"
+            (updateAlternative)="onUpdateAlternative($event)"
+            (updateFreeProof)="onUpdateFreeProof($event)"
+            (updateNumerical)="onUpdateNumerical($event)"
+          />
+
+          <app-validation-banner [validation]="validation()" />
+        </div>
+
+        <aside class="studio-sidebar-col" aria-label="Classificação e diretrizes da questão">
+          <app-taxonomy-panel
+            [taxonomy]="draft().taxonomy"
+            (taxonomyChange)="onTaxonomyChange($event)"
+          />
+
+          <app-psychometric-card
+            [difficulty]="draft().taxonomy.difficulty"
+            [courseCode]="selectedDepartment().code"
+          />
+
+          <app-guidelines-card [guidelines]="guidelines()" />
+        </aside>
+      </div>
+
+      <app-studio-action-bar
+        [savedAtLabel]="draft().savedAtLabel"
+        [sessionId]="draft().sessionId"
+        [canSubmit]="validation().isValid"
+        (discard)="onDiscard()"
+        (saveDraft)="onSaveDraft()"
+        (submitForReview)="onSubmitForReview()"
+      />
+    </div>
+  </main>
+
+  @if (toast(); as feedback) {
+    <div
+      class="studio-toast text-body-sm"
+      [class.is-success]="feedback.kind === 'success'"
+      [class.is-danger]="feedback.kind === 'danger'"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="material-symbols-outlined toast-icon" aria-hidden="true">
+        {{ feedback.kind === 'danger' ? 'error' : feedback.kind === 'success' ? 'check_circle' : 'info' }}
+      </span>
+      <span>{{ feedback.message }}</span>
+    </div>
+  }
+
+  <app-footer />
+</div>
+

@@ -1,0 +1,87 @@
+:host {
+  display: block;
+}
+
+.validation-banner {
+  padding: var(--space-md);
+  border-radius: var(--radius-xl);
+  border: 1px solid transparent;
+  box-shadow: var(--shadow-level-1);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+}
+
+.validation-banner.is-valid {
+  background-color: rgba(148, 249, 159, 0.28);
+  border-color: rgba(0, 110, 43, 0.25);
+}
+
+.validation-banner.is-invalid {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+}
+
+.validation-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  min-width: 0;
+}
+
+.validation-icon {
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.validation-banner.is-valid .validation-icon,
+.validation-banner.is-valid .validation-title {
+  color: var(--color-secondary);
+}
+
+.validation-banner.is-invalid .validation-icon,
+.validation-banner.is-invalid .validation-title,
+.validation-banner.is-invalid .validation-detail {
+  color: var(--color-danger-fg);
+}
+
+.validation-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.validation-title {
+  font-weight: 600;
+}
+
+.validation-hash {
+  color: var(--color-on-secondary-fixed-variant);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.validation-banner.is-invalid .validation-hash {
+  color: var(--color-on-error-container);
+}
+
+.validation-pill {
+  padding: 2px 10px;
+  border-radius: var(--radius-default);
+  font-weight: 600;
+  flex-shrink: 0;
+}
+
+.validation-banner.is-valid .validation-pill {
+  background-color: var(--color-secondary);
+  color: var(--color-on-primary);
+}
+
+.validation-banner.is-invalid .validation-pill {
+  background-color: var(--color-danger-fg);
+  color: var(--color-on-error);
+}
+
