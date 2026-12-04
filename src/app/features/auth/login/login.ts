@@ -1,6 +1,6 @@
-import { NgOptimizedImage } from '@angular/common';
+import { isPlatformBrowser, NgOptimizedImage } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
@@ -19,10 +19,11 @@ export interface LoginFormValues {
   templateUrl: './login.html',
   styleUrl: './login.css',
 })
-export class Login {
+export class Login implements OnInit {
   private readonly router = inject(Router);
   private readonly authService = inject(AuthService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly platformId = inject(PLATFORM_ID);
 
   protected readonly showPassword = signal(false);
   protected readonly isLoading = signal(false);
@@ -30,6 +31,25 @@ export class Login {
 
   protected readonly numberQuestions: number = 3000;
   protected readonly apiVersion: string = 'v1.0.0-stable';
+
+  ngOnInit(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    // Autenticação rápida via cookie HttpOnly de refresh token (30 dias), pulando a etapa do login
+    this.authService
+      .refreshSession()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          void this.router.navigate(['/dashboard']);
+        },
+        error: () => {
+          // Sem refresh token válido: permanece silenciosamente na tela de login
+        },
+      });
+  }
 
   protected togglePasswordVisibility(): void {
     this.showPassword.update((visible) => !visible);
