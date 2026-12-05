@@ -7,7 +7,7 @@ import { Header } from '../../components/header/header';
 import { PhotoEditorModal } from './components/photo-editor-modal/photo-editor-modal';
 import { DEFAULT_AVATAR_URL, INITIAL_USER_PROFILE, UserProfileData } from './profile.models';
 import { finalize } from 'rxjs';
-import { ProfileService, UpdateProfilePayload } from './profile.service';
+import { ProfileService, UpdateProfilePayload, UserProfileResponse } from './profile.service';
 @Component({
   selector: 'app-profile',
   imports: [Header, Footer, PhotoEditorModal],
@@ -52,14 +52,14 @@ export class Profile implements OnInit {
       return;
     }
 
-    this.authService
-      .ensureVerifiedUser()
+    this.profileService
+      .getMyProfile()
       .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((user) => {
-        if (!user) {
-          return;
-        }
-        this.applyAuthUser(user);
+      .subscribe({
+        next: (data) => this.applyDetailedProfile(data),
+        error: () => {
+          this.formError.set('Não foi possível carregar os dados do perfil.');
+        },
       });
   }
 
@@ -102,7 +102,7 @@ export class Profile implements OnInit {
       }
     }
 
-        const userId = this.currentUserId();
+    const userId = this.currentUserId();
     if (userId === null || this.isSaving()) {
       return;
     }
@@ -145,6 +145,41 @@ export class Profile implements OnInit {
       });
   }
 
+  private applyDetailedProfile(data: UserProfileResponse): void {
+    const roleLabel =
+      data.roleId === ROLE_IDS.COORDENADOR || data.roleName === 'COORDENADOR'
+        ? 'Coordenador'
+        : data.roleId === ROLE_IDS.ADMIN || data.roleName === 'ADMIN'
+          ? 'Administrador'
+          : 'Professor';
+
+    const memberSince = data.createdAt
+      ? new Intl.DateTimeFormat('pt-BR').format(new Date(data.createdAt))
+      : '—';
+
+    this.currentUserId.set(data.id);
+    this.fullName.set(data.name);
+    this.email.set(data.email);
+    this.profile.update((current) => ({
+      ...current,
+      fullName: data.name,
+      email: data.email,
+      roleLabel,
+      allocatedCourses: data.allocatedCourses.map((course) => ({
+        code: course.code,
+        name: course.name,
+        shifts: course.shifts,
+        role: course.role,
+      })),
+      summary: {
+        allocatedCoursesCount: data.allocatedCourses.length,
+        authoredQuestionsCount: data.authoredQuestionsCount,
+        approvedQuestionsCount: data.approvedQuestionsCount,
+        pendingQuestionsCount: data.pendingQuestionsCount,
+        memberSince,
+      },
+    }));
+  }
   protected openPhotoModal(): void {
     this.isPhotoModalOpen.set(true);
   }
