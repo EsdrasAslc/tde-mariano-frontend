@@ -17,8 +17,12 @@
   />
 
   <div class="meta-badges text-code-sm" aria-label="Metadados rápidos da questão">
-    <span class="meta-chip">UID: {{ uid() }}</span>
-    <span class="meta-chip">Domínio: {{ domainLabel() }}</span>
+    @if (uid()) {
+      <span class="meta-chip">UID: {{ uid() }}</span>
+    }
+    @if (domainLabel()) {
+      <span class="meta-chip">Domínio: {{ domainLabel() }}</span>
+    }
     <span class="meta-chip meta-chip--strong">{{ formatBadge() }}</span>
   </div>
 </section>

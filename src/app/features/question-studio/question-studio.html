@@ -11,7 +11,7 @@
             [title]="draft().title"
             (titleChange)="onTitleChange($event)"
             [uid]="draft().uid"
-            [domainLabel]="selectedDepartment().domain"
+            [domainLabel]="selectedDepartment()?.domain ?? ''"
             [formatBadge]="formatBadgeLabel()"
           />
 
@@ -41,12 +41,13 @@
         <aside class="studio-sidebar-col" aria-label="Classificação e diretrizes da questão">
           <app-taxonomy-panel
             [taxonomy]="draft().taxonomy"
+            [departments]="departments()"
             (taxonomyChange)="onTaxonomyChange($event)"
           />
 
           <app-psychometric-card
-            [difficulty]="draft().taxonomy.difficulty"
-            [courseCode]="selectedDepartment().code"
+            [estimate]="psychometricEstimate()"
+            [courseCode]="selectedDepartment()?.code ?? ''"
           />
 
           <app-guidelines-card [guidelines]="guidelines()" />

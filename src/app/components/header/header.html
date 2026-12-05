@@ -38,7 +38,7 @@
     </div>
 
     <div class="header-actions">
-      <span class="badge badge-tertiary badge-pill role-badge">{{ roleLabel() }}</span>
+      <span class="badge badge-tertiary badge-pill role-badge">{{ displayRoleLabel() }}</span>
 
       <button
         type="button"
@@ -70,7 +70,7 @@
 
   <div class="header-nav-wrapper">
     <nav class="header-nav" aria-label="Navegação principal">
-      @for (tab of navTabs; track tab.id) {
+      @for (tab of visibleNavTabs(); track tab.id) {
         <a
           [routerLink]="tab.route"
           class="header-nav-tab text-label-md"

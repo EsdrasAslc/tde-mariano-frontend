@@ -15,17 +15,18 @@ import { computeDeterministicHash, validateKatexTexts } from './markdown-latex.u
 import {
   AttachedFile,
   createInitialDraft,
-  DEPARTMENT_CATALOG,
+  DepartmentCatalogItem,
   FORMAT_OPTIONS,
   FreeProofAnswer,
   GuidelineItem,
   NumericalAnswer,
+  PsychometricEstimate,
   QuestionDraftState,
   TaxonomyState,
   ValidationSummary,
 } from './question-studio.models';
 
-const DRAFT_STORAGE_KEY = 'academiabank:question-studio:draft:v1';
+const DRAFT_STORAGE_KEY = 'academiabank:question-studio:draft:v2';
 
 interface ToastFeedback {
   readonly kind: 'success' | 'info' | 'danger';
@@ -56,11 +57,16 @@ export class QuestionStudio {
   private toastTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly draft = signal<QuestionDraftState>(this.loadInitialDraft());
+  protected readonly departments = signal<readonly DepartmentCatalogItem[]>([]);
+  protected readonly psychometricEstimate = signal<PsychometricEstimate | null>(null);
   protected readonly toast = signal<ToastFeedback | null>(null);
 
-  protected readonly selectedDepartment = computed(() => {
+  protected readonly selectedDepartment = computed<DepartmentCatalogItem | null>(() => {
     const id = this.draft().taxonomy.departmentId;
-    return DEPARTMENT_CATALOG.find((dept) => dept.id === id) ?? DEPARTMENT_CATALOG[0];
+    if (!id) {
+      return null;
+    }
+    return this.departments().find((dept) => dept.id === id) ?? null;
   });
 
   protected readonly formatBadgeLabel = computed(() => {
@@ -310,9 +316,10 @@ export class QuestionStudio {
     }
 
     this.onSaveDraft();
+    const label = this.draft().uid || this.draft().title || 'Nova questão';
     this.showToast(
       'success',
-      `Questão ${this.draft().uid} enviada com sucesso para a fila de moderação acadêmica.`,
+      `Questão "${label}" validada e pronta para envio à fila de moderação acadêmica.`,
     );
   }
 

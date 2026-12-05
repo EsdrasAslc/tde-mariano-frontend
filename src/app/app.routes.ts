@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { adminGuard, nonAdminGuard } from './core/auth/role.guards';
+import { adminGuard, coordinatorGuard, nonAdminGuard } from './core/auth/role.guards';
 
 export const routes: Routes = [
   {
@@ -62,7 +62,7 @@ export const routes: Routes = [
   },
   {
     path: 'coordinator',
-    canActivate: [nonAdminGuard],
+    canActivate: [coordinatorGuard],
     children: [
       {
         path: 'exams-review',

@@ -156,6 +156,10 @@ export class AuthService {
     return user?.roleId === ROLE_IDS.ADMIN;
   }
 
+  isCoordinatorUser(user: AuthUser | null = this.currentUserSubject.value): boolean {
+    return user?.roleId === ROLE_IDS.COORDENADOR || user?.roleName === 'COORDENADOR';
+  }
+
   refreshSession(): Observable<LoginResponse> {
     if (this.refreshInFlight$) {
       return this.refreshInFlight$;

@@ -7,7 +7,9 @@
     <a routerLink="/dashboard" class="crumb-link crumb-link--regular">questoes</a>
     <span class="crumb-sep" aria-hidden="true">/</span>
     <span class="crumb-current text-label-md" aria-current="page">nova</span>
-    <span class="stem-id-pill text-label-sm">Stem ID: {{ stemId() }}</span>
+    @if (stemId()) {
+      <span class="stem-id-pill text-label-sm">Stem ID: {{ stemId() }}</span>
+    }
   </nav>
 
   <div class="studio-status">

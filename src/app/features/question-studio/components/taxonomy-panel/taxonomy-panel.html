@@ -18,10 +18,15 @@
         [value]="taxonomy().departmentId"
         (change)="onDepartmentChange($event)"
       >
-        @for (dept of departments; track dept.id) {
-          <option [value]="dept.id" [selected]="dept.id === taxonomy().departmentId">
-            {{ dept.name }}
-          </option>
+        @if (departments().length === 0) {
+          <option value="">Nenhuma disciplina carregada</option>
+        } @else {
+          <option value="">Selecione uma disciplina</option>
+          @for (dept of departments(); track dept.id) {
+            <option [value]="dept.id" [selected]="dept.id === taxonomy().departmentId">
+              {{ dept.name }}
+            </option>
+          }
         }
       </select>
       <span class="material-symbols-outlined select-chevron" aria-hidden="true">unfold_more</span>
@@ -37,10 +42,15 @@
         [value]="taxonomy().topicId"
         (change)="onTopicChange($event)"
       >
-        @for (topic of currentTopics(); track topic.id) {
-          <option [value]="topic.id" [selected]="topic.id === taxonomy().topicId">
-            {{ topic.name }}
-          </option>
+        @if (currentTopics().length === 0) {
+          <option value="">Nenhum tópico disponível</option>
+        } @else {
+          <option value="">Selecione um tópico</option>
+          @for (topic of currentTopics(); track topic.id) {
+            <option [value]="topic.id" [selected]="topic.id === taxonomy().topicId">
+              {{ topic.name }}
+            </option>
+          }
         }
       </select>
       <span class="material-symbols-outlined select-chevron" aria-hidden="true">unfold_more</span>

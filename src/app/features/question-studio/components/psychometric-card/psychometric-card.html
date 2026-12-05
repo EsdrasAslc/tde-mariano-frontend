@@ -7,59 +7,69 @@
     <span class="text-code-sm psychometric-model">TRI 2PL</span>
   </div>
 
-  <p class="text-body-sm text-muted">
-    Parâmetro estimado de discriminação (a) e limiar de dificuldade (b) calibrados sobre o histórico
-    da turma {{ courseCode() }}.
-  </p>
+  @if (estimate(); as data) {
+    <p class="text-body-sm text-muted">
+      Parâmetro estimado de discriminação (a) e limiar de dificuldade (b)
+      @if (courseCode()) {
+        calibrados sobre o histórico da turma {{ courseCode() }}.
+      } @else {
+        calibrados sobre o histórico do banco.
+      }
+    </p>
 
-  <div class="metrics-grid">
-    <div class="metric-tile">
-      <span class="text-code-sm text-subtle">Discriminação (a)</span>
-      <span class="text-headline-sm metric-value">{{ estimate().discrimination }}</span>
-      <span class="metric-caption metric-caption--secondary">
-        {{ estimate().discriminationLabel }}
-      </span>
+    <div class="metrics-grid">
+      <div class="metric-tile">
+        <span class="text-code-sm text-subtle">Discriminação (a)</span>
+        <span class="text-headline-sm metric-value">{{ data.discrimination }}</span>
+        <span class="metric-caption metric-caption--secondary">
+          {{ data.discriminationLabel }}
+        </span>
+      </div>
+
+      <div class="metric-tile">
+        <span class="text-code-sm text-subtle">Dificuldade (b)</span>
+        <span class="text-headline-sm metric-value">{{ data.difficulty }}</span>
+        <span class="metric-caption metric-caption--tertiary">
+          {{ data.difficultyLabel }}
+        </span>
+      </div>
     </div>
 
-    <div class="metric-tile">
-      <span class="text-code-sm text-subtle">Dificuldade (b)</span>
-      <span class="text-headline-sm metric-value">{{ estimate().difficulty }}</span>
-      <span class="metric-caption metric-caption--tertiary">
-        {{ estimate().difficultyLabel }}
-      </span>
-    </div>
-  </div>
+    <div class="icc-box">
+      <div class="icc-header text-code-sm text-subtle">
+        <span>Curva Característica do Item (CCI)</span>
+        <span>θ [-3, +3]</span>
+      </div>
 
-  <div class="icc-box">
-    <div class="icc-header text-code-sm text-subtle">
-      <span>Curva Característica do Item (CCI)</span>
-      <span>θ [-3, +3]</span>
-    </div>
-
-    <svg
-      class="icc-svg"
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 200 40"
-      role="img"
-      aria-label="Gráfico ilustrativo da Curva Característica do Item"
-    >
-      <path
-        [attr.d]="estimate().curvePath"
+      <svg
+        class="icc-svg"
+        fill="none"
         stroke="currentColor"
-        stroke-linecap="round"
-        stroke-width="2"
-      ></path>
-      <line
-        opacity="0.4"
-        stroke="currentColor"
-        stroke-dasharray="2,2"
-        [attr.x1]="estimate().inflectionX"
-        [attr.x2]="estimate().inflectionX"
-        y1="0"
-        y2="40"
-      ></line>
-    </svg>
-  </div>
+        viewBox="0 0 200 40"
+        role="img"
+        aria-label="Gráfico ilustrativo da Curva Característica do Item"
+      >
+        <path
+          [attr.d]="data.curvePath"
+          stroke="currentColor"
+          stroke-linecap="round"
+          stroke-width="2"
+        ></path>
+        <line
+          opacity="0.4"
+          stroke="currentColor"
+          stroke-dasharray="2,2"
+          [attr.x1]="data.inflectionX"
+          [attr.x2]="data.inflectionX"
+          y1="0"
+          y2="40"
+        ></line>
+      </svg>
+    </div>
+  } @else {
+    <p class="text-body-sm text-muted">
+      Sem dados psicométricos calibrados ainda. Os parâmetros (a) e (b) serão exibidos após a
+      questão ser aplicada e avaliada.
+    </p>
+  }
 </section>
-

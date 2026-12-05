@@ -1,6 +1,7 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, input, output } from '@angular/core';
+import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { AuthService, ROLE_IDS } from '../../core/auth/auth.service';
 
 export type AppNavTabId =
   | 'academic-forum'
@@ -17,6 +18,7 @@ export interface AppNavTab {
   icon: string;
   route: string;
   count?: string;
+  allowedRoleIds?: readonly number[];
 }
 
 @Component({
@@ -26,11 +28,13 @@ export interface AppNavTab {
   styleUrl: './header.css',
 })
 export class Header {
+  private readonly authService = inject(AuthService);
+
   readonly activeTab = input<AppNavTabId>('academic-forum');
   readonly roleLabel = input('Professor');
   readonly searchChange = output<string>();
 
-  protected readonly navTabs: readonly AppNavTab[] = [
+  private readonly navTabs: readonly AppNavTab[] = [
     {
       id: 'academic-forum',
       label: 'Fórum Acadêmico',
@@ -63,22 +67,52 @@ export class Header {
       icon: 'fact_check',
       route: '/coordinator/exams-review',
       count: '2',
+      allowedRoleIds: [ROLE_IDS.COORDENADOR],
     },
     {
       id: 'announcements-deadlines',
       label: 'Avisos e Prazos',
       icon: 'campaign',
       route: '/coordinator/announcements-deadlines',
+      allowedRoleIds: [ROLE_IDS.COORDENADOR],
     },
     {
       id: 'course-settings',
       label: 'Gestão do Curso',
       icon: 'settings',
       route: '/coordinator/course-settings',
+      allowedRoleIds: [ROLE_IDS.COORDENADOR],
     },
   ];
 
-  protected readonly universidade = "Unifan"
+  protected readonly visibleNavTabs = computed(() => {
+    const user = this.authService.currentUser();
+    return this.navTabs.filter((tab) => {
+      if (!tab.allowedRoleIds || tab.allowedRoleIds.length === 0) {
+        return true;
+      }
+      return user !== null && tab.allowedRoleIds.includes(user.roleId);
+    });
+  });
+
+  protected readonly displayRoleLabel = computed(() => {
+    const user = this.authService.currentUser();
+    if (!user) {
+      return this.roleLabel();
+    }
+    switch (user.roleId) {
+      case ROLE_IDS.ADMIN:
+        return 'Administrador';
+      case ROLE_IDS.COORDENADOR:
+        return 'Coordenador';
+      case ROLE_IDS.PROFESSOR:
+        return 'Professor';
+      default:
+        return this.roleLabel();
+    }
+  });
+
+  protected readonly universidade = 'Unifan';
 
   protected onSearchInput(event: Event): void {
     const target = event.target;
@@ -86,6 +120,4 @@ export class Header {
       this.searchChange.emit(target.value);
     }
   }
-
 }
-

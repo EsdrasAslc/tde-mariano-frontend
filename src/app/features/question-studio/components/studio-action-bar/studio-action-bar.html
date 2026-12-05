@@ -2,8 +2,10 @@
   <div class="action-status text-body-sm">
     <span class="status-dot" aria-hidden="true"></span>
     <span class="text-code-sm">{{ savedAtLabel() }}</span>
-    <span class="status-sep" aria-hidden="true">•</span>
-    <span class="text-code-sm text-subtle">Sessão: {{ sessionId() }}</span>
+    @if (sessionId()) {
+      <span class="status-sep" aria-hidden="true">•</span>
+      <span class="text-code-sm text-subtle">Sessão: {{ sessionId() }}</span>
+    }
   </div>
 
   <div class="action-buttons">

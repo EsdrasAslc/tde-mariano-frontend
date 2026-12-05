@@ -1,8 +1,5 @@
-import { Component, computed, input } from '@angular/core';
-import {
-  DifficultyLevel,
-  PSYCHOMETRIC_BY_DIFFICULTY,
-} from '../../question-studio.models';
+import { Component, input } from '@angular/core';
+import { PsychometricEstimate } from '../../question-studio.models';
 
 @Component({
   selector: 'app-psychometric-card',
@@ -10,11 +7,6 @@ import {
   styleUrl: './psychometric-card.css',
 })
 export class PsychometricCard {
-  readonly difficulty = input.required<DifficultyLevel>();
-  readonly courseCode = input.required<string>();
-
-  protected readonly estimate = computed(
-    () => PSYCHOMETRIC_BY_DIFFICULTY[this.difficulty()],
-  );
+  readonly estimate = input<PsychometricEstimate | null>(null);
+  readonly courseCode = input('');
 }
-
