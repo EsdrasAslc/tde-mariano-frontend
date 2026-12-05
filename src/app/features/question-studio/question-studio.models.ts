@@ -6,6 +6,39 @@ export type BloomLevel = 'remember' | 'understand' | 'apply' | 'analyze' | 'eval
 
 export type AlternativeLabel = 'A' | 'B' | 'C' | 'D' | 'E';
 
+export interface StudioSubject {
+  readonly id: number;
+  readonly name: string;
+  readonly workload: number;
+  readonly description?: string | null;
+  readonly shift?: string | null;
+}
+
+export interface StudioSubtopic {
+  readonly id: number;
+  readonly name: string;
+}
+
+export interface QuestionTemplateItem {
+  readonly id: number;
+  readonly name: string;
+  readonly category?: string | null;
+  readonly description?: string | null;
+  readonly body: string;
+  readonly isDefault?: boolean;
+  readonly updatedAt?: string | null;
+}
+
+export interface QuestionDraftSummary {
+  readonly id: number;
+  readonly title: string;
+  readonly subjectName: string | null;
+  readonly format: AssessmentFormat;
+  readonly difficulty: DifficultyLevel;
+  readonly attachmentCount: number;
+  readonly updatedAt: string | null;
+}
+
 export interface QuestionAlternative {
   readonly id: string;
   readonly label: AlternativeLabel;
@@ -17,9 +50,15 @@ export interface QuestionAlternative {
 export interface AttachedFile {
   readonly id: string;
   readonly name: string;
+  readonly contentType: string;
+  readonly sizeBytes: number;
   readonly sizeLabel: string;
   readonly status: 'uploaded' | 'staged';
-  readonly description?: string;
+  readonly caption: string;
+  readonly previewUrl: string;
+  readonly remoteKey?: string;
+  readonly remoteUrl?: string;
+  readonly file?: File;
 }
 
 export interface FreeProofAnswer {
@@ -34,24 +73,11 @@ export interface NumericalAnswer {
 }
 
 export interface TaxonomyState {
-  readonly departmentId: string;
-  readonly topicId: string;
+  readonly subjectId: number | null;
+  readonly subtopicIds: readonly number[];
   readonly bloomLevel: BloomLevel;
   readonly difficulty: DifficultyLevel;
   readonly format: AssessmentFormat;
-}
-
-export interface TopicCatalogItem {
-  readonly id: string;
-  readonly name: string;
-}
-
-export interface DepartmentCatalogItem {
-  readonly id: string;
-  readonly code: string;
-  readonly name: string;
-  readonly domain: string;
-  readonly topics: readonly TopicCatalogItem[];
 }
 
 export interface PsychometricEstimate {
@@ -77,6 +103,8 @@ export interface GuidelineItem {
 }
 
 export interface QuestionDraftState {
+  readonly questionId: number | null;
+  readonly status: 'draft' | 'await_revision';
   readonly stemId: string;
   readonly uid: string;
   readonly title: string;
@@ -88,6 +116,38 @@ export interface QuestionDraftState {
   readonly taxonomy: TaxonomyState;
   readonly savedAtLabel: string;
   readonly sessionId: string;
+}
+
+export interface QuestionStudioPayload {
+  readonly id?: number | null;
+  readonly status?: string;
+  readonly title: string;
+  readonly stem: string;
+  readonly subjectId: number | null;
+  readonly subjectName?: string | null;
+  readonly subtopicIds: readonly number[];
+  readonly bloomLevel: BloomLevel;
+  readonly difficulty: DifficultyLevel;
+  readonly format: AssessmentFormat;
+  readonly alternatives: readonly {
+    readonly label: AlternativeLabel;
+    readonly expression: string;
+    readonly rationale: string;
+    readonly isCorrect: boolean;
+  }[];
+  readonly freeProof: FreeProofAnswer;
+  readonly numerical: NumericalAnswer;
+  readonly attachments: readonly {
+    readonly clientId: string;
+    readonly fileName: string;
+    readonly contentType: string;
+    readonly sizeBytes: number;
+    readonly caption: string;
+    readonly storageKey: string;
+    readonly url: string;
+  }[];
+  readonly createdAt?: string | null;
+  readonly updatedAt?: string | null;
 }
 
 export const BLOOM_OPTIONS: readonly { readonly value: BloomLevel; readonly label: string }[] = [
@@ -150,6 +210,8 @@ export function createEmptyAlternatives(): readonly QuestionAlternative[] {
 
 export function createInitialDraft(): QuestionDraftState {
   return {
+    questionId: null,
+    status: 'draft',
     stemId: '',
     uid: '',
     title: '',
@@ -166,8 +228,8 @@ export function createInitialDraft(): QuestionDraftState {
       unit: '',
     },
     taxonomy: {
-      departmentId: '',
-      topicId: '',
+      subjectId: null,
+      subtopicIds: [],
       bloomLevel: 'remember',
       difficulty: 'medium',
       format: 'single-choice',

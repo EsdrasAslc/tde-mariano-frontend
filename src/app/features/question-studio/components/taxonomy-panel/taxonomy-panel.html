@@ -7,56 +7,175 @@
     <span class="text-code-sm text-subtle">Obrigatório</span>
   </div>
 
+  <!-- Disciplina (Select com busca) -->
   <div class="taxonomy-field">
-    <label for="taxonomy-department" class="taxonomy-label text-label-sm">
-      Departamento e Disciplina
+    <label for="taxonomy-subject-search" class="taxonomy-label text-label-sm">
+      Disciplina
     </label>
-    <div class="select-wrapper">
-      <select
-        id="taxonomy-department"
-        class="taxonomy-select text-body-sm"
-        [value]="taxonomy().departmentId"
-        (change)="onDepartmentChange($event)"
-      >
-        @if (departments().length === 0) {
-          <option value="">Nenhuma disciplina carregada</option>
-        } @else {
-          <option value="">Selecione uma disciplina</option>
-          @for (dept of departments(); track dept.id) {
-            <option [value]="dept.id" [selected]="dept.id === taxonomy().departmentId">
-              {{ dept.name }}
-            </option>
+
+    @if (isLoadingCatalog()) {
+      <div class="skeleton-input" aria-hidden="true"></div>
+    } @else {
+      <div class="combobox-container">
+        <div class="combobox-input-wrap">
+          <span class="material-symbols-outlined combobox-icon" aria-hidden="true">search</span>
+          <input
+            id="taxonomy-subject-search"
+            type="text"
+            class="combobox-input text-body-sm"
+            autocomplete="off"
+            [placeholder]="selectedSubject()?.name || 'Buscar disciplina por nome...'"
+            [value]="subjectDropdownOpen() ? subjectSearch() : (selectedSubject()?.name ?? '')"
+            (focus)="onSubjectFocus()"
+            (blur)="onSubjectBlur()"
+            (input)="onSubjectInput($event)"
+            aria-autocomplete="list"
+            [attr.aria-expanded]="subjectDropdownOpen()"
+          />
+          @if (selectedSubject()) {
+            <button
+              type="button"
+              class="combobox-clear-btn"
+              title="Limpar disciplina"
+              aria-label="Limpar disciplina selecionada"
+              (mousedown)="$event.preventDefault(); clearSubject()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          } @else {
+            <span class="material-symbols-outlined combobox-chevron" aria-hidden="true">
+              unfold_more
+            </span>
           }
+        </div>
+
+        @if (subjectDropdownOpen()) {
+          <div class="combobox-dropdown" role="listbox" aria-label="Disciplinas disponíveis">
+            @if (filteredSubjects().length === 0) {
+              <div class="combobox-empty text-body-sm">
+                Nenhuma disciplina encontrada para "{{ subjectSearch() }}".
+              </div>
+            } @else {
+              @for (subj of filteredSubjects(); track subj.id) {
+                <button
+                  type="button"
+                  role="option"
+                  class="combobox-option text-body-sm"
+                  [class.is-selected]="subj.id === taxonomy().subjectId"
+                  [attr.aria-selected]="subj.id === taxonomy().subjectId"
+                  (mousedown)="$event.preventDefault(); selectSubject(subj)"
+                >
+                  <span class="combobox-option-name">{{ subj.name }}</span>
+                  @if (subj.workload) {
+                    <span class="combobox-option-meta text-code-sm">{{ subj.workload }}h</span>
+                  }
+                </button>
+              }
+            }
+          </div>
         }
-      </select>
-      <span class="material-symbols-outlined select-chevron" aria-hidden="true">unfold_more</span>
-    </div>
+      </div>
+    }
   </div>
 
+  <!-- Subtópicos (Multi-select com busca + criação inline) -->
   <div class="taxonomy-field">
-    <label for="taxonomy-topic" class="taxonomy-label text-label-sm">Módulo / Unidade</label>
-    <div class="select-wrapper">
-      <select
-        id="taxonomy-topic"
-        class="taxonomy-select text-body-sm"
-        [value]="taxonomy().topicId"
-        (change)="onTopicChange($event)"
-      >
-        @if (currentTopics().length === 0) {
-          <option value="">Nenhum tópico disponível</option>
-        } @else {
-          <option value="">Selecione um tópico</option>
-          @for (topic of currentTopics(); track topic.id) {
-            <option [value]="topic.id" [selected]="topic.id === taxonomy().topicId">
-              {{ topic.name }}
-            </option>
-          }
-        }
-      </select>
-      <span class="material-symbols-outlined select-chevron" aria-hidden="true">unfold_more</span>
+    <div class="field-label-row">
+      <label for="taxonomy-subtopic-search" class="taxonomy-label text-label-sm">
+        Subtópicos
+      </label>
+      @if (selectedSubtopics().length > 0) {
+        <span class="text-code-sm text-subtle">{{ selectedSubtopics().length }} selecionado(s)</span>
+      }
     </div>
+
+    @if (isLoadingCatalog()) {
+      <div class="skeleton-input" aria-hidden="true"></div>
+    } @else {
+      @if (selectedSubtopics().length > 0) {
+        <div class="chips-list" role="list" aria-label="Subtópicos selecionados">
+          @for (sub of selectedSubtopics(); track sub.id) {
+            <span class="subtopic-chip text-label-sm" role="listitem">
+              <span>{{ sub.name }}</span>
+              <button
+                type="button"
+                class="chip-remove-btn"
+                [attr.aria-label]="'Remover subtópico ' + sub.name"
+                (click)="removeSubtopic(sub.id)"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </span>
+          }
+        </div>
+      }
+
+      <div class="combobox-container">
+        <div class="combobox-input-wrap">
+          <span class="material-symbols-outlined combobox-icon" aria-hidden="true">sell</span>
+          <input
+            id="taxonomy-subtopic-search"
+            type="text"
+            class="combobox-input text-body-sm"
+            autocomplete="off"
+            placeholder="Buscar ou criar subtópico..."
+            [value]="subtopicSearch()"
+            (focus)="onSubtopicFocus()"
+            (blur)="onSubtopicBlur()"
+            (input)="onSubtopicInput($event)"
+            (keydown)="onSubtopicKeydown($event)"
+            aria-autocomplete="list"
+            [attr.aria-expanded]="subtopicDropdownOpen()"
+          />
+          <span class="material-symbols-outlined combobox-chevron" aria-hidden="true">
+            unfold_more
+          </span>
+        </div>
+
+        @if (subtopicDropdownOpen()) {
+          <div class="combobox-dropdown" role="listbox" aria-multiselectable="true">
+            @if (canCreateSubtopicFromQuery()) {
+              <button
+                type="button"
+                class="combobox-create-option text-label-sm"
+                [disabled]="isCreatingSubtopic()"
+                (mousedown)="$event.preventDefault(); triggerCreateSubtopic()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">add_circle</span>
+                <span>
+                  {{ isCreatingSubtopic() ? 'Criando...' : 'Criar subtópico "' + subtopicSearch().trim() + '"' }}
+                </span>
+              </button>
+            }
+
+            @if (filteredSubtopics().length === 0 && !canCreateSubtopicFromQuery()) {
+              <div class="combobox-empty text-body-sm">
+                Digite o nome de um subtópico para buscar ou criar.
+              </div>
+            } @else {
+              @for (sub of filteredSubtopics(); track sub.id) {
+                <button
+                  type="button"
+                  role="option"
+                  class="combobox-option text-body-sm"
+                  [class.is-selected]="isSubtopicSelected(sub.id)"
+                  [attr.aria-selected]="isSubtopicSelected(sub.id)"
+                  (mousedown)="$event.preventDefault(); toggleSubtopic(sub.id)"
+                >
+                  <span class="combobox-option-check material-symbols-outlined" aria-hidden="true">
+                    {{ isSubtopicSelected(sub.id) ? 'check_box' : 'check_box_outline_blank' }}
+                  </span>
+                  <span class="combobox-option-name">{{ sub.name }}</span>
+                </button>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
   </div>
 
+  <!-- Taxonomia de Bloom -->
   <div class="taxonomy-field">
     <label for="taxonomy-bloom" class="taxonomy-label text-label-sm">
       Nível da Taxonomia de Bloom
@@ -78,6 +197,7 @@
     </div>
   </div>
 
+  <!-- Dificuldade -->
   <div class="taxonomy-field">
     <label for="taxonomy-difficulty" class="taxonomy-label text-label-sm">
       Nível de Dificuldade
@@ -99,6 +219,7 @@
     </div>
   </div>
 
+  <!-- Formato da Avaliação -->
   <div class="taxonomy-field">
     <label for="taxonomy-format" class="taxonomy-label text-label-sm">Formato da Avaliação</label>
     <div class="select-wrapper">
@@ -118,4 +239,3 @@
     </div>
   </div>
 </section>
-

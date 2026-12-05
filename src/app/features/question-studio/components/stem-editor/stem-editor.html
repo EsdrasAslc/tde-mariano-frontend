@@ -30,7 +30,125 @@
       </button>
     </div>
 
-    <div class="editor-toolbar" role="toolbar" aria-label="Formatação Markdown, Código e LaTeX">
+    <div class="editor-toolbar" role="toolbar" aria-label="Formatação Markdown, Código, LaTeX e Modelos">
+      <div class="templates-popover-wrap">
+        <button
+          type="button"
+          class="toolbar-btn toolbar-btn--templates text-label-sm"
+          [class.is-open]="templatesOpen()"
+          title="Meus modelos de enunciado"
+          [attr.aria-expanded]="templatesOpen()"
+          (click)="toggleTemplatesPopover()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">library_books</span>
+          <span class="toolbar-btn-text">Meus Modelos</span>
+          @if (templates().length > 0) {
+            <span class="templates-count text-code-sm">{{ templates().length }}</span>
+          }
+        </button>
+
+        @if (templatesOpen()) {
+          <div class="templates-popover" role="dialog" aria-label="Meus modelos de questão">
+            <div class="templates-popover-header">
+              <span class="text-label-md">Meus Modelos de Enunciado</span>
+              <button
+                type="button"
+                class="btn-icon"
+                aria-label="Fechar painel de modelos"
+                (click)="closeTemplatesPopover()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            </div>
+
+            @if (saveTemplateFormOpen()) {
+              <div class="save-template-form">
+                <label class="sr-only" for="new-template-name">Nome do modelo</label>
+                <input
+                  id="new-template-name"
+                  type="text"
+                  class="template-input text-body-sm"
+                  placeholder="Nome do modelo (ex: Estudo de Caso)"
+                  [value]="newTemplateName()"
+                  (input)="onNewTemplateNameInput($event)"
+                />
+                <label class="sr-only" for="new-template-desc">Descrição curta</label>
+                <input
+                  id="new-template-desc"
+                  type="text"
+                  class="template-input text-body-sm"
+                  placeholder="Descrição curta (opcional)"
+                  [value]="newTemplateDescription()"
+                  (input)="onNewTemplateDescriptionInput($event)"
+                />
+                <div class="save-template-actions">
+                  <button
+                    type="button"
+                    class="btn btn-default btn-xs"
+                    (click)="saveTemplateFormOpen.set(false)"
+                  >
+                    Cancelar
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-xs"
+                    [disabled]="!newTemplateName().trim() || !stem().trim() || isSavingTemplate()"
+                    (click)="submitNewTemplate()"
+                  >
+                    {{ isSavingTemplate() ? 'Salvando...' : 'Salvar Modelo' }}
+                  </button>
+                </div>
+              </div>
+            } @else {
+              <button
+                type="button"
+                class="save-current-btn text-label-sm"
+                [disabled]="!stem().trim()"
+                (click)="openSaveTemplateForm()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">bookmark_add</span>
+                <span>Salvar enunciado atual como modelo</span>
+              </button>
+            }
+
+            <div class="templates-list">
+              @if (templates().length === 0) {
+                <p class="templates-empty text-body-sm">
+                  Você ainda não salvou nenhum modelo. Escreva um enunciado base e clique acima para
+                  reutilizá-lo nas próximas questões.
+                </p>
+              } @else {
+                @for (tpl of templates(); track tpl.id) {
+                  <div class="template-item">
+                    <button
+                      type="button"
+                      class="template-apply-btn"
+                      (click)="applyTemplate(tpl)"
+                    >
+                      <span class="template-item-name text-label-sm">{{ tpl.name }}</span>
+                      @if (tpl.description) {
+                        <span class="template-item-desc text-body-sm">{{ tpl.description }}</span>
+                      }
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-icon template-delete-btn"
+                      [attr.aria-label]="'Excluir modelo ' + tpl.name"
+                      title="Excluir modelo"
+                      (click)="deleteTemplate.emit(tpl.id)"
+                    >
+                      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                    </button>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        }
+      </div>
+
+      <span class="toolbar-divider" aria-hidden="true"></span>
+
       <button
         type="button"
         class="toolbar-btn"
@@ -119,8 +237,8 @@
       <button
         type="button"
         class="toolbar-btn"
-        title="Anexar diagrama ou imagem"
-        aria-label="Anexar diagrama ou imagem"
+        title="Anexar figura ou SVG"
+        aria-label="Anexar figura ou SVG"
         (click)="applyToolbar('image')"
       >
         <span class="material-symbols-outlined" aria-hidden="true">image</span>
@@ -151,7 +269,7 @@
         type="file"
         class="sr-only"
         multiple
-        accept=".svg,.png,.jpg,.jpeg,.webp,.pdf"
+        accept=".svg,.png,.jpg,.jpeg,.webp,image/svg+xml,image/png,image/jpeg,image/webp"
         (change)="onFileSelected($event)"
       />
 
@@ -159,40 +277,77 @@
         class="dropzone"
         [class.is-dragging]="isDragging()"
         role="region"
-        aria-label="Anexos técnicos e diagramas"
+        aria-label="Figuras e SVGs do enunciado"
         (dragover)="onDragOver($event)"
         (dragleave)="onDragLeave($event)"
         (drop)="onDrop($event)"
       >
         <button type="button" class="dropzone-trigger text-label-md" (click)="openFilePicker()">
-          <span class="material-symbols-outlined dropzone-icon" aria-hidden="true">upload_file</span>
+          <span class="material-symbols-outlined dropzone-icon" aria-hidden="true">add_photo_alternate</span>
           <span>
-            Anexe figuras técnicas, esquemas ou SVGs arrastando e soltando ou clicando para
-            selecionar.
+            Anexe figuras (PNG, JPG, WEBP) ou diagramas SVG arrastando e soltando ou clicando aqui.
           </span>
         </button>
 
         @if (attachments().length > 0) {
-          <div class="attachments-list">
+          <div class="attachments-grid">
             @for (file of attachments(); track file.id) {
-              <div class="attachment-pill text-body-sm">
-                <span class="material-symbols-outlined attachment-check" aria-hidden="true">
-                  check_circle
-                </span>
-                <span class="text-code-sm attachment-name">{{ file.name }}</span>
-                <span class="text-code-sm text-subtle">({{ file.sizeLabel }})</span>
-                <span class="badge badge-success attachment-badge">
-                  {{ file.status === 'uploaded' ? 'Enviado' : 'Local' }}
-                </span>
-                <button
-                  type="button"
-                  class="btn-icon attachment-remove"
-                  [attr.aria-label]="'Remover anexo ' + file.name"
-                  title="Remover arquivo"
-                  (click)="removeAttachment.emit(file.id)"
-                >
-                  <span class="material-symbols-outlined" aria-hidden="true">close</span>
-                </button>
+              <div class="attachment-card">
+                <div class="attachment-thumb-wrap">
+                  <img
+                    class="attachment-thumb-img"
+                    [src]="file.previewUrl || file.remoteUrl"
+                    [alt]="file.caption || file.name"
+                  />
+                </div>
+
+                <div class="attachment-card-body">
+                  <div class="attachment-card-top">
+                    <span class="text-code-sm attachment-name" [title]="file.name">{{ file.name }}</span>
+                    <span class="text-code-sm text-subtle">{{ file.sizeLabel }}</span>
+                    <span
+                      class="badge attachment-badge"
+                      [class.badge-success]="file.status === 'uploaded'"
+                      [class.badge-pending]="file.status === 'staged'"
+                    >
+                      {{ file.status === 'uploaded' ? 'Enviado' : 'Local (pendente)' }}
+                    </span>
+                  </div>
+
+                  <div class="attachment-caption-row">
+                    <label class="sr-only" [for]="'caption-' + file.id">Legenda da figura</label>
+                    <input
+                      [id]="'caption-' + file.id"
+                      type="text"
+                      class="caption-input text-body-sm"
+                      placeholder="Adicione uma legenda para esta figura (ex: Figura 1 — Diagrama de forças)"
+                      [value]="file.caption"
+                      (input)="onCaptionInput(file.id, $event)"
+                    />
+                  </div>
+
+                  <div class="attachment-actions">
+                    <button
+                      type="button"
+                      class="btn-inline-action text-label-sm"
+                      title="Inserir referência da figura na posição do cursor"
+                      (click)="insertAttachmentInline(file)"
+                    >
+                      <span class="material-symbols-outlined" aria-hidden="true">add_link</span>
+                      <span>Inserir no enunciado</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn-inline-remove text-label-sm"
+                      [attr.aria-label]="'Remover figura ' + file.name"
+                      (click)="removeAttachment.emit(file.id)"
+                    >
+                      <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                      <span>Remover</span>
+                    </button>
+                  </div>
+                </div>
               </div>
             }
           </div>
@@ -204,23 +359,19 @@
       <div class="preview-surface text-body-md">
         <div class="preview-markdown" [innerHTML]="previewHtml()"></div>
 
-        @if (attachments().length > 0) {
-          <div class="preview-attachments">
-            @for (file of attachments(); track file.id) {
-              <div class="preview-attachment-card">
-                <div class="preview-attachment-thumb" aria-hidden="true">
-                  <span class="material-symbols-outlined">architecture</span>
-                </div>
-                <div class="preview-attachment-meta">
-                  <div class="text-code-sm preview-attachment-title">{{ file.name }}</div>
-                  <div class="text-body-sm text-subtle">
-                    {{
-                      file.description ||
-                        'Anexo técnico vinculado ao enunciado (' + file.sizeLabel + ')'
-                    }}
-                  </div>
-                </div>
-              </div>
+        @if (standaloneAttachments().length > 0) {
+          <div class="preview-figures-grid">
+            @for (file of standaloneAttachments(); track file.id) {
+              <figure class="stem-figure">
+                <img
+                  class="stem-figure-img"
+                  [src]="file.previewUrl || file.remoteUrl"
+                  [alt]="file.caption || file.name"
+                />
+                @if (file.caption.trim()) {
+                  <figcaption class="stem-figcaption">{{ file.caption }}</figcaption>
+                }
+              </figure>
             }
           </div>
         }
@@ -231,7 +382,7 @@
   <div class="editor-footer text-body-sm">
     <span class="parser-indicator text-code-sm">
       <span class="material-symbols-outlined parser-icon" aria-hidden="true">verified</span>
-      <span>KaTeX + Highlight.js • Tab indenta • Shift+Tab desindenta • Esc sai</span>
+      <span>KaTeX + Highlight.js • Imagens ficam locais até Salvar ou Enviar</span>
     </span>
     <a
       class="link-primary text-label-sm"

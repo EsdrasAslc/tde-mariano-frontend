@@ -16,7 +16,7 @@ import {
   normalizeCodeLanguage,
   renderMarkdownWithKatex,
 } from '../../markdown-latex.util';
-import { AttachedFile } from '../../question-studio.models';
+import { AttachedFile, QuestionTemplateItem } from '../../question-studio.models';
 
 type EditorTab = 'write' | 'preview';
 type ToolbarAction = 'bold' | 'italic' | 'code' | 'code-block' | 'latex' | 'table' | 'image';
@@ -39,8 +39,19 @@ export class StemEditor {
 
   readonly stem = model.required<string>();
   readonly attachments = input.required<readonly AttachedFile[]>();
+  readonly templates = input<readonly QuestionTemplateItem[]>([]);
+  readonly isSavingTemplate = input(false);
+
   readonly addFiles = output<readonly File[]>();
   readonly removeAttachment = output<string>();
+  readonly updateAttachmentCaption = output<{ readonly id: string; readonly caption: string }>();
+  readonly saveTemplate = output<{
+    readonly name: string;
+    readonly category: string;
+    readonly description: string;
+    readonly body: string;
+  }>();
+  readonly deleteTemplate = output<number>();
 
   protected readonly codeLanguages = CODE_LANGUAGES;
   protected readonly activeTab = signal<EditorTab>('write');
@@ -48,15 +59,116 @@ export class StemEditor {
   protected readonly selectedLanguage = signal<CodeLanguageId>('java');
   protected readonly activeCodeBlock = signal<FencedBlockMatch | null>(null);
 
+  // Personal Templates popover state
+  protected readonly templatesOpen = signal(false);
+  protected readonly saveTemplateFormOpen = signal(false);
+  protected readonly newTemplateName = signal('');
+  protected readonly newTemplateDescription = signal('');
+
   private readonly textareaRef = viewChild<ElementRef<HTMLTextAreaElement>>('stemTextarea');
   private readonly fileInputRef = viewChild<ElementRef<HTMLInputElement>>('fileInput');
 
   protected readonly previewHtml = computed<SafeHtml>(() =>
-    this.sanitizer.bypassSecurityTrustHtml(renderMarkdownWithKatex(this.stem())),
+    this.sanitizer.bypassSecurityTrustHtml(
+      renderMarkdownWithKatex(this.stem(), this.attachments()),
+    ),
   );
+
+  // Attachments not yet embedded inline via attachment:<id> still render as real figures below the stem
+  protected readonly standaloneAttachments = computed<readonly AttachedFile[]>(() => {
+    const text = this.stem();
+    return this.attachments().filter((att) => !text.includes(`attachment:${att.id}`));
+  });
 
   protected switchTab(tab: EditorTab): void {
     this.activeTab.set(tab);
+  }
+
+  protected toggleTemplatesPopover(): void {
+    this.templatesOpen.update((open) => !open);
+    if (!this.templatesOpen()) {
+      this.saveTemplateFormOpen.set(false);
+    }
+  }
+
+  protected closeTemplatesPopover(): void {
+    this.templatesOpen.set(false);
+    this.saveTemplateFormOpen.set(false);
+  }
+
+  protected applyTemplate(template: QuestionTemplateItem): void {
+    const current = this.stem().trim();
+    const next = current ? `${current}\n\n${template.body}` : template.body;
+    this.stem.set(next);
+    this.activeTab.set('write');
+    this.closeTemplatesPopover();
+  }
+
+  protected openSaveTemplateForm(): void {
+    this.saveTemplateFormOpen.set(true);
+  }
+
+  protected onNewTemplateNameInput(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement) {
+      this.newTemplateName.set(target.value);
+    }
+  }
+
+  protected onNewTemplateDescriptionInput(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement) {
+      this.newTemplateDescription.set(target.value);
+    }
+  }
+
+  protected submitNewTemplate(): void {
+    const name = this.newTemplateName().trim();
+    const body = this.stem().trim();
+    if (!name || !body || this.isSavingTemplate()) {
+      return;
+    }
+
+    this.saveTemplate.emit({
+      name,
+      category: 'Personalizado',
+      description: this.newTemplateDescription().trim(),
+      body,
+    });
+    this.newTemplateName.set('');
+    this.newTemplateDescription.set('');
+    this.saveTemplateFormOpen.set(false);
+  }
+
+  protected onCaptionInput(attachmentId: string, event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement) {
+      this.updateAttachmentCaption.emit({ id: attachmentId, caption: target.value });
+    }
+  }
+
+  protected insertAttachmentInline(file: AttachedFile): void {
+    if (this.activeTab() !== 'write') {
+      this.activeTab.set('write');
+    }
+
+    const caption = (file.caption || file.name).trim();
+    const snippet = `\n![${caption}](attachment:${file.id})\n`;
+    const textarea = this.textareaRef()?.nativeElement;
+    const current = this.stem();
+    const start = textarea?.selectionStart ?? current.length;
+    const end = textarea?.selectionEnd ?? current.length;
+
+    const updated = current.slice(0, start) + snippet + current.slice(end);
+    this.stem.set(updated);
+
+    if (textarea) {
+      queueMicrotask(() => {
+        const nextPos = start + snippet.length;
+        textarea.focus();
+        textarea.setSelectionRange(nextPos, nextPos);
+      });
+    }
   }
 
   protected onStemInput(event: Event): void {
@@ -83,7 +195,6 @@ export class StemEditor {
     const nextLang = target.value as CodeLanguageId;
     this.selectedLanguage.set(nextLang);
 
-    // If the cursor is currently inside a fenced code block, update that specific block's language
     const activeBlock = this.activeCodeBlock();
     if (!activeBlock) {
       return;
@@ -112,8 +223,14 @@ export class StemEditor {
 
     if (textarea) {
       queueMicrotask(() => {
-        const nextStart = prevStart > activeBlock.openLineStart ? Math.max(activeBlock.openLineStart, prevStart + delta) : prevStart;
-        const nextEnd = prevEnd > activeBlock.openLineStart ? Math.max(activeBlock.openLineStart, prevEnd + delta) : prevEnd;
+        const nextStart =
+          prevStart > activeBlock.openLineStart
+            ? Math.max(activeBlock.openLineStart, prevStart + delta)
+            : prevStart;
+        const nextEnd =
+          prevEnd > activeBlock.openLineStart
+            ? Math.max(activeBlock.openLineStart, prevEnd + delta)
+            : prevEnd;
         textarea.focus();
         textarea.setSelectionRange(nextStart, nextEnd);
       });
@@ -376,7 +493,6 @@ export class StemEditor {
             language: normalizeCodeLanguage(langRaw),
           };
         } else {
-          // Closing fence: check if cursor was inside [currentOpen.openLineStart, lineEnd]
           if (cursorPos >= currentOpen.openLineStart && cursorPos <= lineEnd) {
             return currentOpen;
           }
@@ -387,7 +503,6 @@ export class StemEditor {
       offset = lineEnd + 1;
     }
 
-    // Unclosed fence that contains cursor
     if (currentOpen && cursorPos >= currentOpen.openLineStart) {
       return currentOpen;
     }
