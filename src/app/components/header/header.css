@@ -156,6 +156,30 @@
   color: var(--color-outline);
 }
 
+.logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-canvas-default);
+  color: var(--color-fg-default);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.logout-btn:hover {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-fg);
+}
+
+.logout-btn .material-symbols-outlined {
+  font-size: 16px;
+}
+
 .header-nav-wrapper {
   padding: 0 var(--margin);
   background-color: var(--color-surface-container-low);

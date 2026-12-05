@@ -58,9 +58,7 @@ export class AuthService {
   readonly currentUser$: Observable<AuthUser | null> = this.currentUserSubject.asObservable();
   readonly currentUser = signal<AuthUser | null>(null);
 
-  readonly isAuthenticated$: Observable<boolean> = this.token$.pipe(
-    map((token) => Boolean(token)),
-  );
+  readonly isAuthenticated$: Observable<boolean> = this.token$.pipe(map((token) => Boolean(token)));
 
   login(credentials: LoginRequest, remember = false): Observable<LoginResponse> {
     const payload: LoginRequest = {
@@ -186,13 +184,16 @@ export class AuthService {
     return this.refreshInFlight$;
   }
 
-  logout(): void {
+  logout(onComplete?: () => void): void {
     this.clearLocalToken();
     if (isPlatformBrowser(this.platformId)) {
       this.http
         .post<void>(`${this.apiUrl}/logout`, {}, { withCredentials: true })
+        .pipe(finalize(() => onComplete?.()))
         .subscribe({ error: () => undefined });
+      return;
     }
+    onComplete?.();
   }
 
   getToken(): string | null {

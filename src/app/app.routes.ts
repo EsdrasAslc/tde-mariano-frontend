@@ -63,6 +63,7 @@ export const routes: Routes = [
   {
     path: 'profile',
     title: 'Perfil Público e Conta - AcademiaBank',
+    canActivate: [nonAdminGuard],
     loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
   },
   {

@@ -1,6 +1,6 @@
 import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, inject, input, output } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { AuthService, ROLE_IDS } from '../../core/auth/auth.service';
 
 export type AppNavTabId =
@@ -29,6 +29,7 @@ export interface AppNavTab {
 })
 export class Header {
   private readonly authService = inject(AuthService);
+  private readonly router = inject(Router);
 
   readonly activeTab = input<AppNavTabId>('academic-forum');
   readonly roleLabel = input('Professor');
@@ -119,5 +120,10 @@ export class Header {
     if (target instanceof HTMLInputElement) {
       this.searchChange.emit(target.value);
     }
+  }
+  protected onLogout(): void {
+    this.authService.logout(() => {
+      void this.router.navigate(['/login']);
+    });
   }
 }
