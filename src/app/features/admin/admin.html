@@ -1,0 +1,63 @@
+<div class="admin-shell">
+  <app-admin-header
+    [activeTab]="activeTab()"
+    [coursesCount]="courses().length"
+    [coordinatorsCount]="coordinatorsCount()"
+    [subjectsCount]="subjects().length"
+    [usersCount]="users().length"
+  />
+
+  <main class="admin-main">
+    @if (toast(); as currentToast) {
+      <div
+        class="admin-toast"
+        [class.admin-toast--success]="currentToast.kind === 'success'"
+        [class.admin-toast--info]="currentToast.kind === 'info'"
+        [class.admin-toast--danger]="currentToast.kind === 'danger'"
+        role="status"
+        aria-live="polite"
+      >
+        <span>{{ currentToast.message }}</span>
+      </div>
+    }
+
+    @switch (activeTab()) {
+      @case ('courses') {
+        <app-courses-management-tab
+          [courses]="courses()"
+          [users]="users()"
+          [isLoading]="isLoading()"
+          (dataChanged)="loadAdminData()"
+          (notify)="onNotify($event)"
+        />
+      }
+      @case ('coordinators') {
+        <app-coordinator-allocation-tab
+          [courses]="courses()"
+          [users]="users()"
+          [isLoading]="isLoading()"
+          (dataChanged)="loadAdminData()"
+          (notify)="onNotify($event)"
+        />
+      }
+      @case ('subjects') {
+        <app-subjects-curriculum-tab
+          [subjects]="subjects()"
+          [isLoading]="isLoading()"
+          (dataChanged)="loadAdminData()"
+          (notify)="onNotify($event)"
+        />
+      }
+      @case ('profiles') {
+        <app-profiles-deletion-tab
+          [users]="users()"
+          [isLoading]="isLoading()"
+          (dataChanged)="loadAdminData()"
+          (notify)="onNotify($event)"
+        />
+      }
+    }
+  </main>
+
+  <app-footer />
+</div>

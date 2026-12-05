@@ -1,0 +1,59 @@
+<header class="admin-header">
+  <div class="admin-header-top">
+    <div class="admin-brand">
+      <a routerLink="/admin/courses" class="admin-logo-link" aria-label="Painel do Administrador">
+        <img
+          ngSrc="images/academiabank-emblem.svg"
+          alt="AcademiaBank"
+          width="30"
+          height="30"
+          priority
+        />
+      </a>
+
+      <nav class="admin-breadcrumb text-code-md" aria-label="Caminho de governança">
+        <a routerLink="/admin/courses" class="breadcrumb-link">system-admin</a>
+        <span class="breadcrumb-sep" aria-hidden="true">/</span>
+        <span class="breadcrumb-current">governança</span>
+      </nav>
+
+      <span class="admin-env-badge text-label-sm">Configurações do Sistema</span>
+    </div>
+
+    <div class="admin-header-actions">
+      @if (currentUser(); as user) {
+        <span class="admin-user-email text-body-sm text-muted">{{ user.email }}</span>
+      }
+      <span class="badge badge-danger badge-pill admin-role-badge">ADMIN</span>
+
+      <button
+        type="button"
+        class="btn btn-sm admin-logout-btn"
+        (click)="onLogout()"
+        aria-label="Sair do painel administrativo"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+        <span>Sair</span>
+      </button>
+    </div>
+  </div>
+
+  <div class="admin-nav-wrapper">
+    <nav class="admin-nav" aria-label="Navegação de configurações do administrador">
+      @for (tab of navTabs(); track tab.id) {
+        <a
+          [routerLink]="tab.route"
+          class="admin-nav-tab text-label-md"
+          [class.is-active]="activeTab() === tab.id"
+          [attr.aria-current]="activeTab() === tab.id ? 'page' : null"
+        >
+          <span class="material-symbols-outlined nav-tab-icon" aria-hidden="true">
+            {{ tab.icon }}
+          </span>
+          <span>{{ tab.label }}</span>
+          <span class="counter-pill">{{ tab.count }}</span>
+        </a>
+      }
+    </nav>
+  </div>
+</header>

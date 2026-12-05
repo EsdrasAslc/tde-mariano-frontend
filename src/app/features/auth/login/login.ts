@@ -3,7 +3,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, switchMap } from 'rxjs';
 import { Footer } from '../../../components/footer/footer';
 import { AuthService } from '../../../core/auth/auth.service';
 
@@ -37,13 +37,16 @@ export class Login implements OnInit {
       return;
     }
 
-    // Autenticação rápida via cookie HttpOnly de refresh token (30 dias), pulando a etapa do login
+    // Autenticação rápida via cookie HttpOnly de refresh token (30 dias), validando JWT e roleId
     this.authService
       .refreshSession()
-      .pipe(takeUntilDestroyed(this.destroyRef))
+      .pipe(
+        switchMap(() => this.authService.verifySessionAndLoadUser()),
+        takeUntilDestroyed(this.destroyRef),
+      )
       .subscribe({
-        next: () => {
-          void this.router.navigate(['/dashboard']);
+        next: (user) => {
+          void this.router.navigate([this.authService.getDefaultRouteForRole(user.roleId)]);
         },
         error: () => {
           // Sem refresh token válido: permanece silenciosamente na tela de login
@@ -91,12 +94,13 @@ export class Login implements OnInit {
         values.remember,
       )
       .pipe(
+        switchMap(() => this.authService.verifySessionAndLoadUser()),
         takeUntilDestroyed(this.destroyRef),
         finalize(() => this.isLoading.set(false)),
       )
       .subscribe({
-        next: () => {
-          void this.router.navigate(['/dashboard']);
+        next: (user) => {
+          void this.router.navigate([this.authService.getDefaultRouteForRole(user.roleId)]);
         },
         error: (error: unknown) => {
           this.errorMessage.set(this.resolveErrorMessage(error));

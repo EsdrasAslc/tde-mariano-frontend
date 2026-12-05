@@ -1,0 +1,162 @@
+.admin-header {
+  background-color: var(--color-canvas-subtle);
+  border-bottom: 1px solid var(--color-border-default);
+}
+
+.admin-header-top {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 12px var(--space-lg);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  flex-wrap: wrap;
+}
+
+.admin-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.admin-logo-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  background-color: var(--color-canvas-default);
+  border: 1px solid var(--color-border-default);
+}
+
+.admin-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--color-fg-default);
+}
+
+.breadcrumb-link {
+  color: var(--color-fg-default);
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.breadcrumb-link:hover {
+  color: var(--color-primary);
+  text-decoration: underline;
+}
+
+.breadcrumb-sep {
+  color: var(--color-fg-subtle);
+}
+
+.breadcrumb-current {
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.admin-env-badge {
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--color-border-default);
+  background-color: var(--color-canvas-default);
+  color: var(--color-fg-muted);
+}
+
+.admin-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.admin-user-email {
+  display: none;
+}
+
+@media (min-width: 768px) {
+  .admin-user-email {
+    display: inline;
+  }
+}
+
+.admin-role-badge {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.admin-logout-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-md);
+  background-color: var(--color-canvas-default);
+  color: var(--color-fg-default);
+  cursor: pointer;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.admin-logout-btn:hover {
+  background-color: var(--color-danger-bg);
+  border-color: var(--color-danger-border);
+  color: var(--color-danger-fg);
+}
+
+.admin-logout-btn .material-symbols-outlined {
+  font-size: 16px;
+}
+
+.admin-nav-wrapper {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 0 var(--space-lg);
+}
+
+.admin-nav {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-x: auto;
+}
+
+.admin-nav-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  color: var(--color-fg-muted);
+  text-decoration: none;
+  white-space: nowrap;
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease;
+}
+
+.admin-nav-tab:hover {
+  color: var(--color-fg-default);
+}
+
+.admin-nav-tab.is-active {
+  color: var(--color-fg-default);
+  font-weight: 600;
+  border-bottom-color: #fd8c73;
+}
+
+.nav-tab-icon {
+  font-size: 18px;
+}
+
+.counter-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: var(--color-surface-container-highest);
+  color: var(--color-fg-default);
+}

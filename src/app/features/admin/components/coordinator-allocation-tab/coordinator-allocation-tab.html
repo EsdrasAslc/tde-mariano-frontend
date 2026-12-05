@@ -1,0 +1,219 @@
+<section class="admin-section" aria-labelledby="coordinators-heading">
+  <header class="section-header">
+    <div>
+      <h1 id="coordinators-heading" class="text-headline-lg">
+        Alocação de Coordenadores e Convites
+      </h1>
+      <p class="text-body-md text-muted">
+        Vincule docentes existentes à coordenação de cursos ou cadastre novos coordenadores com link
+        de acesso.
+      </p>
+    </div>
+  </header>
+
+  <div class="allocation-grid">
+    <!-- Card 1: Atribuir Usuário Existente -->
+    <div class="box admin-card">
+      <div class="box-header">
+        <h2 class="text-headline-sm card-title">
+          <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
+          <span>Atribuir Usuário Existente</span>
+        </h2>
+      </div>
+
+      <form class="box-body form-stack" (submit)="onAssignExistingUser($event)">
+        <div class="form-group">
+          <label class="form-label" for="assign-user-select">Usuário</label>
+          <select
+            id="assign-user-select"
+            class="form-input"
+            [value]="selectedUserId()"
+            (change)="onSelectUser($event)"
+            required
+          >
+            <option value="">Selecione um usuário...</option>
+            @for (user of assignableUsers(); track user.id) {
+              <option [value]="user.id">
+                {{ user.name }} ({{ user.email }}) — {{ roleLabels[user.roleName] }}
+              </option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="assign-course-select">Curso Acadêmico</label>
+          <select
+            id="assign-course-select"
+            class="form-input"
+            [value]="selectedCourseId()"
+            (change)="onSelectCourse($event)"
+            required
+          >
+            <option value="">Selecione um curso...</option>
+            @for (course of courses(); track course.id) {
+              <option [value]="course.id">{{ course.name }}</option>
+            }
+          </select>
+        </div>
+
+        <button type="submit" class="btn btn-primary" [disabled]="isAssigning()">
+          <span class="material-symbols-outlined" aria-hidden="true">how_to_reg</span>
+          <span>{{ isAssigning() ? 'Alocando...' : 'Atribuir como Coordenador' }}</span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Card 2: Cadastrar Coordenador e Gerar Convite -->
+    <div class="box admin-card">
+      <div class="box-header">
+        <h2 class="text-headline-sm card-title">
+          <span class="material-symbols-outlined" aria-hidden="true">mail</span>
+          <span>Cadastrar Coordenador e Gerar Convite</span>
+        </h2>
+      </div>
+
+      <form class="box-body form-stack" (submit)="onRegisterCoordinator($event)">
+        <div class="form-group">
+          <label class="form-label" for="coord-name">Nome completo</label>
+          <input
+            id="coord-name"
+            type="text"
+            class="form-input"
+            placeholder="Ex.: Profa. Dra. Mariana Silva"
+            [value]="newCoordName()"
+            (input)="onNewCoordName($event)"
+            required
+          />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="coord-email">E-mail institucional</label>
+          <input
+            id="coord-email"
+            type="email"
+            class="form-input"
+            placeholder="coordenador@unifan.edu.br"
+            [value]="newCoordEmail()"
+            (input)="onNewCoordEmail($event)"
+            required
+          />
+        </div>
+
+        <div class="form-row-two">
+          <div class="form-group">
+            <label class="form-label" for="coord-password">Senha inicial</label>
+            <input
+              id="coord-password"
+              type="password"
+              class="form-input"
+              placeholder="Mínimo 6 caracteres"
+              [value]="newCoordPassword()"
+              (input)="onNewCoordPassword($event)"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="invite-course">Curso de referência</label>
+            <select
+              id="invite-course"
+              class="form-input"
+              [value]="inviteCourseId()"
+              (change)="onInviteCourseChange($event)"
+            >
+              <option value="">Definir depois</option>
+              @for (course of courses(); track course.id) {
+                <option [value]="course.id">{{ course.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+
+        <button type="submit" class="btn btn-primary" [disabled]="isRegistering()">
+          <span class="material-symbols-outlined" aria-hidden="true">link</span>
+          <span>{{ isRegistering() ? 'Cadastrando...' : 'Cadastrar e Gerar Link de Convite' }}</span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  @if (generatedInvites().length > 0) {
+    <div class="box admin-card">
+      <div class="box-header">
+        <h2 class="text-headline-sm card-title">Links de Convite Gerados nesta Sessão</h2>
+      </div>
+      <div class="box-body invite-list">
+        @for (invite of generatedInvites(); track invite.id) {
+          <div class="invite-item">
+            <div>
+              <div class="cell-primary">{{ invite.email }} ({{ invite.courseName }})</div>
+              <code class="text-code-sm text-muted">{{ invite.url }}</code>
+            </div>
+            <button type="button" class="btn btn-sm" (click)="copyInviteLink(invite.url)">
+              Copiar link
+            </button>
+          </div>
+        }
+      </div>
+    </div>
+  }
+
+  <div class="box admin-card">
+    <div class="box-header">
+      <h2 class="text-headline-sm card-title">
+        Coordenadores de Curso Atuais ({{ currentCoordinators().length }})
+      </h2>
+    </div>
+
+    <div class="table-responsive">
+      @if (isLoading()) {
+        <p class="empty-state text-body-md text-muted">Carregando coordenadores...</p>
+      } @else if (currentCoordinators().length === 0) {
+        <p class="empty-state text-body-md text-muted">
+          Nenhum coordenador cadastrado até o momento.
+        </p>
+      } @else {
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Coordenador</th>
+              <th scope="col">E-mail</th>
+              <th scope="col">Cursos Alocados</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (coord of currentCoordinators(); track coord.id) {
+              <tr>
+                <td class="cell-primary">{{ coord.name }}</td>
+                <td class="text-code-sm">{{ coord.email }}</td>
+                <td>
+                  <div class="course-chips">
+                    @for (courseId of coord.courseIds; track courseId) {
+                      <span class="course-chip">
+                        <span>{{ getCourseName(courseId) }}</span>
+                        <button
+                          type="button"
+                          class="chip-remove"
+                          (click)="onRemoveCourseAllocation(coord, courseId)"
+                          [attr.aria-label]="'Remover curso ' + getCourseName(courseId) + ' de ' + coord.name"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    } @empty {
+                      <span class="text-body-sm text-muted">Sem curso vinculado</span>
+                    }
+                  </div>
+                </td>
+                <td>
+                  <span class="badge badge-success">Ativo</span>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+</section>

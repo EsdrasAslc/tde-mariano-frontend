@@ -1,0 +1,188 @@
+<section class="admin-section" aria-labelledby="subjects-heading">
+  <header class="section-header">
+    <div>
+      <h1 id="subjects-heading" class="text-headline-lg">Disciplinas Globais e Matriz Curricular</h1>
+      <p class="text-body-md text-muted">
+        Cadastre e mantenha o diretório institucional de disciplinas, cargas horárias e turnos.
+      </p>
+    </div>
+  </header>
+
+  <div class="box admin-card">
+    <div class="box-header">
+      <h2 class="text-headline-sm card-title">
+        <span class="material-symbols-outlined" aria-hidden="true">
+          {{ editingSubjectId() !== null ? 'edit' : 'library_add' }}
+        </span>
+        <span>
+          {{ editingSubjectId() !== null ? 'Editar Disciplina' : 'Cadastrar Nova Disciplina' }}
+        </span>
+      </h2>
+    </div>
+
+    <form class="box-body admin-form-grid" (submit)="onSubmit($event)">
+      <div class="form-group">
+        <label class="form-label" for="subject-name">Título da disciplina</label>
+        <input
+          id="subject-name"
+          type="text"
+          class="form-input"
+          placeholder="Ex.: Programação Orientada a Objetos"
+          [value]="subjectName()"
+          (input)="onNameInput($event)"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="subject-workload">Carga horária (horas)</label>
+        <input
+          id="subject-workload"
+          type="number"
+          min="1"
+          max="400"
+          class="form-input"
+          [value]="subjectWorkload()"
+          (input)="onWorkloadInput($event)"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="subject-shift">Turno</label>
+        <select
+          id="subject-shift"
+          class="form-input"
+          [value]="subjectShift()"
+          (change)="onShiftChange($event)"
+        >
+          @for (option of shiftOptions; track option) {
+            <option [value]="option">{{ shiftLabels[option] }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group form-group--full">
+        <label class="form-label" for="subject-description">Ementa / Descrição</label>
+        <textarea
+          id="subject-description"
+          rows="2"
+          class="form-input"
+          placeholder="Resumo da ementa e objetivos curriculares..."
+          [value]="subjectDescription()"
+          (input)="onDescriptionInput($event)"
+        ></textarea>
+      </div>
+
+      <div class="form-actions form-group--full">
+        <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+          <span class="material-symbols-outlined" aria-hidden="true">save</span>
+          <span>
+            {{
+              isSaving()
+                ? 'Salvando...'
+                : editingSubjectId() !== null
+                  ? 'Atualizar Disciplina'
+                  : 'Cadastrar Disciplina'
+            }}
+          </span>
+        </button>
+
+        @if (editingSubjectId() !== null) {
+          <button type="button" class="btn" (click)="cancelEdit()">Cancelar edição</button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <div class="box admin-card">
+    <div class="box-header table-toolbar">
+      <h2 class="text-headline-sm card-title">
+        Diretório Mestre de Disciplinas ({{ filteredSubjects().length }})
+      </h2>
+
+      <div class="toolbar-controls">
+        <input
+          type="search"
+          class="form-input toolbar-search"
+          placeholder="Buscar por código ou título..."
+          aria-label="Buscar disciplinas"
+          [value]="searchTerm()"
+          (input)="onSearchChange($event)"
+        />
+
+        <select
+          class="form-input toolbar-select"
+          aria-label="Filtrar por turno"
+          [value]="shiftFilter()"
+          (change)="onShiftFilterChange($event)"
+        >
+          <option value="ALL">Todos os turnos</option>
+          @for (option of shiftOptions; track option) {
+            <option [value]="option">{{ shiftLabels[option] }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      @if (isLoading()) {
+        <p class="empty-state text-body-md text-muted">Carregando disciplinas...</p>
+      } @else if (filteredSubjects().length === 0) {
+        <p class="empty-state text-body-md text-muted">
+          Nenhuma disciplina encontrada com os filtros informados.
+        </p>
+      } @else {
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Título da Disciplina</th>
+              <th scope="col">Turno</th>
+              <th scope="col">Carga Horária</th>
+              <th scope="col" class="actions-col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (subject of filteredSubjects(); track subject.id) {
+              <tr>
+                <td class="text-code-sm">{{ formatSubjectCode(subject.id) }}</td>
+                <td>
+                  <div class="cell-primary">{{ subject.name }}</div>
+                  @if (subject.description) {
+                    <div class="text-body-sm text-muted">{{ subject.description }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="badge badge-info">{{ shiftLabels[subject.shift] }}</span>
+                </td>
+                <td class="text-code-sm">{{ subject.workload }}h</td>
+                <td class="actions-col">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      (click)="startEdit(subject)"
+                      [attr.aria-label]="'Editar disciplina ' + subject.name"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-danger-outline"
+                      [disabled]="deletingId() === subject.id"
+                      (click)="onDeleteSubject(subject)"
+                      [attr.aria-label]="'Excluir disciplina ' + subject.name"
+                    >
+                      {{ deletingId() === subject.id ? 'Excluindo...' : 'Excluir' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+</section>

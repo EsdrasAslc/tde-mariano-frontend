@@ -1,0 +1,174 @@
+<section class="admin-section" aria-labelledby="courses-heading">
+  <header class="section-header">
+    <div>
+      <h1 id="courses-heading" class="text-headline-lg">Gestão de Cursos Acadêmicos</h1>
+      <p class="text-body-md text-muted">
+        Cadastre, edite e gerencie os cursos institucionais disponíveis na plataforma.
+      </p>
+    </div>
+  </header>
+
+  <div class="box admin-card">
+    <div class="box-header">
+      <h2 class="text-headline-sm card-title">
+        <span class="material-symbols-outlined" aria-hidden="true">
+          {{ editingCourseId() !== null ? 'edit' : 'add_circle' }}
+        </span>
+        <span>
+          {{ editingCourseId() !== null ? 'Editar Curso Acadêmico' : 'Criar Novo Curso Acadêmico' }}
+        </span>
+      </h2>
+    </div>
+
+    <form class="box-body admin-form-grid" (submit)="onSubmit($event)">
+      <div class="form-group">
+        <label class="form-label" for="course-name">Nome do curso</label>
+        <input
+          id="course-name"
+          type="text"
+          class="form-input"
+          placeholder="Ex.: Engenharia de Software"
+          [value]="courseName()"
+          (input)="onNameInput($event)"
+          required
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="course-format">Modalidade</label>
+        <select
+          id="course-format"
+          class="form-input"
+          [value]="courseFormat()"
+          (change)="onFormatChange($event)"
+        >
+          @for (option of formatOptions; track option) {
+            <option [value]="option">{{ formatLabels[option] }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="form-group form-group--full">
+        <label class="form-label" for="course-description">Descrição</label>
+        <textarea
+          id="course-description"
+          rows="2"
+          class="form-input"
+          placeholder="Breve descrição da estrutura e foco do curso..."
+          [value]="courseDescription()"
+          (input)="onDescriptionInput($event)"
+        ></textarea>
+      </div>
+
+      <div class="form-actions form-group--full">
+        <button type="submit" class="btn btn-primary" [disabled]="isSaving()">
+          <span class="material-symbols-outlined" aria-hidden="true">save</span>
+          <span>
+            {{
+              isSaving()
+                ? 'Salvando...'
+                : editingCourseId() !== null
+                  ? 'Atualizar Curso'
+                  : 'Cadastrar Curso'
+            }}
+          </span>
+        </button>
+
+        @if (editingCourseId() !== null) {
+          <button type="button" class="btn" (click)="cancelEdit()">Cancelar edição</button>
+        }
+      </div>
+    </form>
+  </div>
+
+  <div class="box admin-card">
+    <div class="box-header table-toolbar">
+      <h2 class="text-headline-sm card-title">
+        Cursos Cadastrados ({{ filteredCourses().length }})
+      </h2>
+
+      <div class="toolbar-controls">
+        <input
+          type="search"
+          class="form-input toolbar-search"
+          placeholder="Buscar por código ou nome..."
+          aria-label="Buscar cursos"
+          [value]="searchTerm()"
+          (input)="onSearchChange($event)"
+        />
+
+        <select
+          class="form-input toolbar-select"
+          aria-label="Filtrar por modalidade"
+          [value]="formatFilter()"
+          (change)="onFormatFilterChange($event)"
+        >
+          <option value="ALL">Todas as modalidades</option>
+          @for (option of formatOptions; track option) {
+            <option [value]="option">{{ formatLabels[option] }}</option>
+          }
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      @if (isLoading()) {
+        <p class="empty-state text-body-md text-muted">Carregando cursos acadêmicos...</p>
+      } @else if (filteredCourses().length === 0) {
+        <p class="empty-state text-body-md text-muted">
+          Nenhum curso encontrado com os filtros informados.
+        </p>
+      } @else {
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Código</th>
+              <th scope="col">Nome do Curso</th>
+              <th scope="col">Modalidade</th>
+              <th scope="col">Coordenador Atribuído</th>
+              <th scope="col" class="actions-col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (course of filteredCourses(); track course.id) {
+              <tr>
+                <td class="text-code-sm">{{ formatCourseCode(course.id) }}</td>
+                <td>
+                  <div class="cell-primary">{{ course.name }}</div>
+                  @if (course.description) {
+                    <div class="text-body-sm text-muted">{{ course.description }}</div>
+                  }
+                </td>
+                <td>
+                  <span class="badge badge-info">{{ formatLabels[course.classFormat] }}</span>
+                </td>
+                <td class="text-body-sm">{{ getCoordinatorsForCourse(course.id) }}</td>
+                <td class="actions-col">
+                  <div class="row-actions">
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      (click)="startEdit(course)"
+                      [attr.aria-label]="'Editar curso ' + course.name"
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-danger-outline"
+                      [disabled]="deletingId() === course.id"
+                      (click)="onDeleteCourse(course)"
+                      [attr.aria-label]="'Excluir curso ' + course.name"
+                    >
+                      {{ deletingId() === course.id ? 'Excluindo...' : 'Excluir' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+</section>

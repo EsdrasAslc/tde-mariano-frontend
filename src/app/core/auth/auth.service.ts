@@ -1,16 +1,35 @@
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { inject, PLATFORM_ID, Service } from '@angular/core';
+import { inject, PLATFORM_ID, Service, signal } from '@angular/core';
 import {
   BehaviorSubject,
   catchError,
   finalize,
   map,
   Observable,
+  of,
   shareReplay,
+  switchMap,
   tap,
   throwError,
 } from 'rxjs';
+
+export const ROLE_IDS = {
+  ADMIN: 1,
+  COORDENADOR: 2,
+  PROFESSOR: 3,
+} as const;
+
+export type UserRoleName = 'ADMIN' | 'COORDENADOR' | 'PROFESSOR';
+
+export interface AuthUser {
+  id: number;
+  name: string;
+  email: string;
+  roleId: number;
+  roleName: UserRoleName;
+  courseIds?: number[];
+}
 
 export interface LoginRequest {
   email: string;
@@ -31,9 +50,14 @@ export class AuthService {
   private readonly tokenStorageKey = 'academiabank_auth_token';
 
   private readonly tokenSubject = new BehaviorSubject<string | null>(this.readStoredToken());
+  private readonly currentUserSubject = new BehaviorSubject<AuthUser | null>(null);
   private refreshInFlight$: Observable<LoginResponse> | null = null;
+  private verifyInFlight$: Observable<AuthUser> | null = null;
 
   readonly token$: Observable<string | null> = this.tokenSubject.asObservable();
+  readonly currentUser$: Observable<AuthUser | null> = this.currentUserSubject.asObservable();
+  readonly currentUser = signal<AuthUser | null>(null);
+
   readonly isAuthenticated$: Observable<boolean> = this.token$.pipe(
     map((token) => Boolean(token)),
   );
@@ -50,10 +74,86 @@ export class AuthService {
         tap((response) => {
           if (response.token) {
             this.persistToken(response.token, remember);
+            this.setCurrentUser(null);
           }
         }),
         catchError((error: unknown) => throwError(() => error)),
       );
+  }
+
+  /**
+   * Valida criptograficamente o JWT no back-end (GET /api/auth/me) e busca o roleId oficial do usuário.
+   */
+  verifySessionAndLoadUser(): Observable<AuthUser> {
+    if (!this.getToken()) {
+      return throwError(() => new Error('Token JWT ausente'));
+    }
+
+    if (this.verifyInFlight$) {
+      return this.verifyInFlight$;
+    }
+
+    this.verifyInFlight$ = this.http.get<AuthUser>(`${this.apiUrl}/me`).pipe(
+      tap((user) => {
+        this.setCurrentUser(user);
+      }),
+      catchError((error: unknown) => {
+        this.clearLocalToken();
+        return throwError(() => error);
+      }),
+      finalize(() => {
+        this.verifyInFlight$ = null;
+      }),
+      shareReplay(1),
+    );
+
+    return this.verifyInFlight$;
+  }
+
+  /**
+   * Garante uma sessão válida em memória (reutiliza usuário já verificado ou consulta /auth/me com fallback para refresh).
+   */
+  ensureVerifiedUser(): Observable<AuthUser | null> {
+    const cached = this.currentUserSubject.value;
+    if (cached && this.getToken()) {
+      return of(cached);
+    }
+
+    if (this.getToken()) {
+      return this.verifySessionAndLoadUser().pipe(
+        catchError(() =>
+          this.refreshSession().pipe(
+            switchMap(() => this.verifySessionAndLoadUser()),
+            catchError(() => of(null)),
+          ),
+        ),
+      );
+    }
+
+    if (!isPlatformBrowser(this.platformId)) {
+      return of(null);
+    }
+
+    return this.refreshSession().pipe(
+      switchMap(() => this.verifySessionAndLoadUser()),
+      catchError(() => of(null)),
+    );
+  }
+
+  getDefaultRouteForRole(roleId: number | null | undefined): string {
+    switch (roleId) {
+      case ROLE_IDS.ADMIN:
+        return '/admin/courses';
+      case ROLE_IDS.COORDENADOR:
+        return '/coordinator/exams-review';
+      case ROLE_IDS.PROFESSOR:
+      default:
+        return '/dashboard';
+    }
+  }
+
+  isAdminUser(user: AuthUser | null = this.currentUserSubject.value): boolean {
+    return user?.roleId === ROLE_IDS.ADMIN;
   }
 
   refreshSession(): Observable<LoginResponse> {
@@ -95,12 +195,22 @@ export class AuthService {
     return this.tokenSubject.value;
   }
 
+  getCurrentUser(): AuthUser | null {
+    return this.currentUserSubject.value;
+  }
+
+  private setCurrentUser(user: AuthUser | null): void {
+    this.currentUserSubject.next(user);
+    this.currentUser.set(user);
+  }
+
   private clearLocalToken(): void {
     if (isPlatformBrowser(this.platformId)) {
       localStorage.removeItem(this.tokenStorageKey);
       sessionStorage.removeItem(this.tokenStorageKey);
     }
     this.tokenSubject.next(null);
+    this.setCurrentUser(null);
   }
 
   private persistToken(token: string, remember: boolean): void {

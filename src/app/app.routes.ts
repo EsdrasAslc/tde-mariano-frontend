@@ -1,24 +1,63 @@
 import { Routes } from '@angular/router';
+import { adminGuard, nonAdminGuard } from './core/auth/role.guards';
 
 export const routes: Routes = [
   {
     path: 'login',
-    title: 'Sign In - AcademiaBank',
+    title: 'Entrar - AcademiaBank',
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
+  },
+  {
+    path: 'admin',
+    canActivate: [adminGuard],
+    children: [
+      {
+        path: 'courses',
+        title: 'Gestão de Cursos - Admin - AcademiaBank',
+        data: { adminTab: 'courses' },
+        loadComponent: () => import('./features/admin/admin').then((m) => m.Admin),
+      },
+      {
+        path: 'coordinators',
+        title: 'Alocação de Coordenadores e Convites - Admin - AcademiaBank',
+        data: { adminTab: 'coordinators' },
+        loadComponent: () => import('./features/admin/admin').then((m) => m.Admin),
+      },
+      {
+        path: 'subjects',
+        title: 'Disciplinas e Matriz Curricular - Admin - AcademiaBank',
+        data: { adminTab: 'subjects' },
+        loadComponent: () => import('./features/admin/admin').then((m) => m.Admin),
+      },
+      {
+        path: 'profiles',
+        title: 'Perfis do Sistema e Exclusão de Contas - Admin - AcademiaBank',
+        data: { adminTab: 'profiles' },
+        loadComponent: () => import('./features/admin/admin').then((m) => m.Admin),
+      },
+      {
+        path: '',
+        pathMatch: 'full',
+        redirectTo: 'courses',
+      },
+    ],
   },
   {
     path: 'dashboard',
     title: 'Fórum Acadêmico - AcademiaBank',
+    canActivate: [nonAdminGuard],
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
   },
   {
     path: 'question-studio',
     title: 'Estúdio de Questões - AcademiaBank',
+    canActivate: [nonAdminGuard],
     loadComponent: () =>
       import('./features/question-studio/question-studio').then((m) => m.QuestionStudio),
   },
   {
     path: 'coordinator',
+    canActivate: [nonAdminGuard],
     children: [
       {
         path: 'exams-review',

@@ -1,0 +1,257 @@
+<section class="admin-section" aria-labelledby="profiles-heading">
+  <header class="section-header">
+    <div>
+      <h1 id="profiles-heading" class="text-headline-lg">
+        Perfis do Sistema e Exclusão de Contas
+      </h1>
+      <p class="text-body-md text-muted">
+        Gerencie os papéis de acesso dos usuários registrados e remova contas sem vínculos
+        acadêmicos ativos.
+      </p>
+    </div>
+
+    <div class="header-save-actions">
+      @if (pendingChanges().length > 0) {
+        <button
+          type="button"
+          class="btn"
+          [disabled]="isSavingChanges()"
+          (click)="discardChanges()"
+        >
+          Descartar alterações
+        </button>
+      }
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="pendingChanges().length === 0 || isSavingChanges()"
+        (click)="openSaveModal()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">save</span>
+        <span>
+          @if (pendingChanges().length > 0) {
+            Salvar lista ({{ pendingChanges().length }})
+          } @else {
+            Salvar lista
+          }
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <div class="box admin-card">
+    <div class="box-header table-toolbar">
+      <h2 class="text-headline-sm card-title">
+        Perfis Registrados no Sistema ({{ filteredUsers().length }})
+      </h2>
+
+      <div class="toolbar-controls">
+        <input
+          type="search"
+          class="form-input toolbar-search"
+          placeholder="Buscar por nome ou e-mail..."
+          aria-label="Buscar perfis de usuário"
+          [value]="searchTerm()"
+          (input)="onSearchChange($event)"
+        />
+
+        <select
+          class="form-input toolbar-select"
+          aria-label="Filtrar por perfil"
+          [value]="roleFilter()"
+          (change)="onRoleFilterChange($event)"
+        >
+          <option value="ALL">Todos os perfis</option>
+          <option value="ADMIN">Administrador</option>
+          <option value="COORDENADOR">Coordenador</option>
+          <option value="PROFESSOR">Professor</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      @if (isLoading()) {
+        <p class="empty-state text-body-md text-muted">Carregando perfis cadastrados...</p>
+      } @else if (filteredUsers().length === 0) {
+        <p class="empty-state text-body-md text-muted">
+          Nenhum usuário encontrado com os filtros informados.
+        </p>
+      } @else {
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th scope="col">Usuário</th>
+              <th scope="col">E-mail</th>
+              <th scope="col">Perfil de Acesso</th>
+              <th scope="col" class="actions-col">Ações</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (user of filteredUsers(); track user.id) {
+              <tr [class.row-modified]="hasPendingChange(user)">
+                <td>
+                  <div class="cell-primary">
+                    {{ user.name }}
+                    @if (isCurrentAccount(user)) {
+                      <span class="badge badge-info self-badge">Você</span>
+                    }
+                    @if (hasPendingChange(user)) {
+                      <span class="badge badge-attention self-badge">Alterado</span>
+                    }
+                  </div>
+                </td>
+                <td class="text-code-sm">{{ user.email }}</td>
+                <td>
+                  @if (isCurrentAccount(user)) {
+                    <span class="badge badge-danger">{{ roleLabels[user.roleName] }}</span>
+                  } @else {
+                    <select
+                      class="form-input role-select"
+                      [attr.aria-label]="'Alterar perfil de ' + user.name"
+                      [disabled]="isSavingChanges()"
+                      (change)="onStageUserRole(user, $event)"
+                    >
+                      @for (option of roleOptions; track option.id) {
+                        <option
+                          [value]="option.id"
+                          [selected]="getEffectiveRoleId(user) === option.id"
+                        >
+                          {{ option.label }}
+                        </option>
+                      }
+                    </select>
+                  }
+                </td>
+                <td class="actions-col">
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-danger-outline"
+                    [disabled]="isCurrentAccount(user)"
+                    (click)="openDeleteModal(user)"
+                    [attr.aria-label]="'Excluir conta de ' + user.name"
+                  >
+                    Excluir conta
+                  </button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
+    </div>
+  </div>
+
+  <!-- Modal de confirmação das alterações na lista -->
+  @if (showSaveModal()) {
+    <div class="modal-backdrop" role="presentation" (click)="closeSaveModal()">
+      <div
+        class="modal-dialog modal-dialog--wide box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="save-roles-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header modal-header--primary">
+          <h2 id="save-roles-modal-title" class="text-headline-sm modal-title modal-title--primary">
+            <span class="material-symbols-outlined" aria-hidden="true">fact_check</span>
+            <span>Confirmar alterações de perfis</span>
+          </h2>
+        </div>
+
+        <div class="modal-body">
+          <p class="text-body-md">
+            Revise as alterações que serão aplicadas aos usuários abaixo antes de confirmar:
+          </p>
+
+          <ul class="changes-summary-list">
+            @for (change of pendingChanges(); track change.userId) {
+              <li class="change-summary-item">
+                <div class="change-user-meta">
+                  <strong>{{ change.userName }}</strong>
+                  <span class="text-code-sm text-muted">{{ change.userEmail }}</span>
+                </div>
+                <div class="change-role-diff">
+                  <span class="badge badge-neutral">{{ change.fromRoleLabel }}</span>
+                  <span class="material-symbols-outlined diff-arrow" aria-hidden="true">
+                    arrow_forward
+                  </span>
+                  <span class="badge badge-info">{{ change.toRoleLabel }}</span>
+                </div>
+              </li>
+            }
+          </ul>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn"
+            [disabled]="isSavingChanges()"
+            (click)="closeSaveModal()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="isSavingChanges()"
+            (click)="confirmSaveChanges()"
+          >
+            {{ isSavingChanges() ? 'Salvando...' : 'Confirmar e salvar' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Modal de confirmação de exclusão -->
+  @if (pendingDeleteUser(); as target) {
+    <div class="modal-backdrop" role="presentation" (click)="closeDeleteModal()">
+      <div
+        class="modal-dialog box"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="delete-user-modal-title"
+        (click)="$event.stopPropagation()"
+      >
+        <div class="modal-header">
+          <h2 id="delete-user-modal-title" class="text-headline-sm modal-title">
+            <span class="material-symbols-outlined danger-icon" aria-hidden="true">warning</span>
+            <span>Excluir perfil de usuário?</span>
+          </h2>
+        </div>
+
+        <div class="modal-body">
+          <p class="text-body-md">
+            Você está prestes a excluir permanentemente a conta de
+            <strong>{{ target.name }}</strong> (<code>{{ target.email }}</code>).
+          </p>
+          <p class="text-body-sm text-muted">
+            Por integridade acadêmica, contas que possuam questões ou avaliações cadastradas serão
+            bloqueadas automaticamente pelo servidor.
+          </p>
+        </div>
+
+        <div class="modal-footer">
+          <button
+            type="button"
+            class="btn"
+            [disabled]="isDeleting()"
+            (click)="closeDeleteModal()"
+          >
+            Cancelar
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger-solid"
+            [disabled]="isDeleting()"
+            (click)="confirmDeleteUser()"
+          >
+            {{ isDeleting() ? 'Excluindo...' : 'Confirmar exclusão' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>
