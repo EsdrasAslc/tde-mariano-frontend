@@ -51,7 +51,7 @@
       <details #profileMenu class="profile-menu">
         <summary class="profile-trigger" aria-label="Menu do perfil do usuário">
           <img
-            ngSrc="images/avatar-coordinator.svg"
+            [src]="currentUser()?.profilePicture || 'images/avatar-coordinator.svg'"
             alt=""
             width="32"
             height="32"
