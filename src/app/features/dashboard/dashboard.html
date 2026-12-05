@@ -3,7 +3,11 @@
 
   <main class="dashboard-main">
     <div class="dashboard-container">
-      <app-daily-contribution-banner />
+      <app-daily-contribution-banner
+        [missionText]="dailyMissionText()"
+        [streakDays]="dailyStreakDays()"
+        [completed]="dailyCompleted()"
+      />
 
       <app-metrics-summary />
 

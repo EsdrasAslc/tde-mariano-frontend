@@ -1,10 +1,15 @@
-import { Component, computed, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, computed, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { Header } from '../../components/header/header';
 import {
   QuestionListItem,
   QuestionSummary,
 } from '../../components/question-list-item/question-list-item';
+import { GoalsSummaryResponse } from '../../core/goals/goals.models';
+import { GoalsService } from '../../core/goals/goals.service';
 import { DailyContributionBanner } from './components/daily-contribution-banner/daily-contribution-banner';
 import {
   FeedFilterBar,
@@ -96,13 +101,61 @@ const INITIAL_QUESTIONS: readonly QuestionSummary[] = [
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css',
 })
-export class Dashboard {
+export class Dashboard implements OnInit {
+  private readonly goalsService = inject(GoalsService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly route = inject(ActivatedRoute);
+
+  protected readonly goalsSummary = signal<GoalsSummaryResponse | null>(null);
+  protected readonly goalsLoadFailed = signal(false);
+
+  protected readonly dailyMissionText = computed(() => {
+    const summary = this.goalsSummary();
+    if (summary?.dailyGoal) {
+      return summary.dailyGoal.missionText;
+    }
+    if (this.goalsLoadFailed()) {
+      return 'Acompanhe suas missões diárias no painel de metas';
+    }
+    return 'Carregando meta diária...';
+  });
+
+  protected readonly dailyStreakDays = computed(() => this.goalsSummary()?.streak.currentDays ?? 0);
+  protected readonly dailyCompleted = computed(
+    () => this.goalsSummary()?.streak.completedToday ?? false,
+  );
+
   protected readonly questions = signal<readonly QuestionSummary[]>(INITIAL_QUESTIONS);
   protected readonly searchQuery = signal('');
   protected readonly activeFilter = signal<FeedFilterTab>('all');
   protected readonly sortBy = signal<FeedSortOption>('newest');
   protected readonly selectedDepartment = signal('all');
   protected readonly currentPage = signal(1);
+
+  ngOnInit(): void {
+    this.route.queryParamMap.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((params) => {
+      const filter = params.get('filter');
+      if (filter === 'all' || filter === 'needs-review' || filter === 'coordinator-queue') {
+        this.activeFilter.set(filter);
+        this.currentPage.set(1);
+      }
+    });
+
+    if (isPlatformBrowser(this.platformId)) {
+      this.goalsService
+        .getMyGoals()
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe({
+          next: (summary) => {
+            this.goalsSummary.set(summary);
+          },
+          error: () => {
+            this.goalsLoadFailed.set(true);
+          },
+        });
+    }
+  }
 
   protected readonly departments = computed(() =>
     Array.from(new Set(this.questions().map((item) => item.department))),
