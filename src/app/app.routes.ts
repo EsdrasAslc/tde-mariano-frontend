@@ -56,6 +56,11 @@ export const routes: Routes = [
       import('./features/question-studio/question-studio').then((m) => m.QuestionStudio),
   },
   {
+    path: 'profile',
+    title: 'Perfil Público e Conta - AcademiaBank',
+    loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+  },
+  {
     path: 'coordinator',
     canActivate: [nonAdminGuard],
     children: [

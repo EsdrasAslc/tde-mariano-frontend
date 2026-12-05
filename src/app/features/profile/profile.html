@@ -1,0 +1,290 @@
+<div class="profile-page">
+  <app-header [roleLabel]="profile().roleLabel" />
+
+  <main class="profile-main">
+    <div class="profile-container">
+      <div class="profile-page-header">
+        <h1 class="text-headline-lg profile-title">Perfil Público e Conta</h1>
+        <span class="role-pill text-label-sm">{{ profile().roleLabel }}</span>
+      </div>
+
+      <div class="profile-layout">
+        <!-- Coluna Principal (65%) -->
+        <div class="profile-primary">
+          <!-- Informações da Conta -->
+          <section class="box section-card" aria-labelledby="account-info-heading">
+            <div class="section-header">
+              <h2 id="account-info-heading" class="text-headline-sm">Informações da Conta</h2>
+            </div>
+
+            <form class="account-form" (submit)="onSubmitProfile($event)">
+              <div class="form-group">
+                <label class="form-label form-label--bold" for="profile-full-name">
+                  Nome Completo
+                </label>
+                <input
+                  id="profile-full-name"
+                  type="text"
+                  class="form-input profile-input"
+                  [value]="fullName()"
+                  (input)="onTextInput(fullName, $event)"
+                />
+              </div>
+
+              <div class="form-group">
+                <div class="form-label-row">
+                  <label class="form-label form-label--bold" for="profile-inst-email">
+                    E-mail Institucional
+                  </label>
+                  @if (profile().emailVerified) {
+                    <span class="badge badge-success badge-pill verified-badge">
+                      <span class="material-symbols-outlined verified-icon" aria-hidden="true">
+                        check_circle
+                      </span>
+                      <span>Verificado</span>
+                    </span>
+                  }
+                </div>
+                <input
+                  id="profile-inst-email"
+                  type="email"
+                  class="form-input profile-input"
+                  [value]="email()"
+                  (input)="onTextInput(email, $event)"
+                />
+              </div>
+
+              <div class="password-section">
+                <h3 class="text-label-md password-heading">Alterar Senha</h3>
+
+                <div class="password-fields">
+                  <div class="form-group">
+                    <label class="text-label-sm password-label" for="current-password">
+                      Senha Atual
+                    </label>
+                    <div class="form-input-wrapper">
+                      <input
+                        id="current-password"
+                        class="form-input profile-input form-input--with-icon-end"
+                        [type]="showCurrentPassword() ? 'text' : 'password'"
+                        placeholder="••••••••••••"
+                        [value]="currentPassword()"
+                        (input)="onTextInput(currentPassword, $event)"
+                      />
+                      <button
+                        type="button"
+                        class="btn-icon password-toggle"
+                        aria-label="Alternar visibilidade da senha atual"
+                        (click)="showCurrentPassword.set(!showCurrentPassword())"
+                      >
+                        <span class="material-symbols-outlined" aria-hidden="true">
+                          {{ showCurrentPassword() ? 'visibility_off' : 'visibility' }}
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="password-grid">
+                    <div class="form-group">
+                      <label class="text-label-sm password-label" for="new-password">
+                        Nova Senha
+                      </label>
+                      <div class="form-input-wrapper">
+                        <input
+                          id="new-password"
+                          class="form-input profile-input form-input--with-icon-end"
+                          [type]="showNewPassword() ? 'text' : 'password'"
+                          placeholder="Digite a nova senha"
+                          [value]="newPassword()"
+                          (input)="onTextInput(newPassword, $event)"
+                        />
+                        <button
+                          type="button"
+                          class="btn-icon password-toggle"
+                          aria-label="Alternar visibilidade da nova senha"
+                          (click)="showNewPassword.set(!showNewPassword())"
+                        >
+                          <span class="material-symbols-outlined" aria-hidden="true">
+                            {{ showNewPassword() ? 'visibility_off' : 'visibility' }}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
+                    <div class="form-group">
+                      <label class="text-label-sm password-label" for="confirm-password">
+                        Confirmar Nova Senha
+                      </label>
+                      <div class="form-input-wrapper">
+                        <input
+                          id="confirm-password"
+                          class="form-input profile-input form-input--with-icon-end"
+                          [type]="showConfirmPassword() ? 'text' : 'password'"
+                          placeholder="Confirme a nova senha"
+                          [value]="confirmPassword()"
+                          (input)="onTextInput(confirmPassword, $event)"
+                        />
+                        <button
+                          type="button"
+                          class="btn-icon password-toggle"
+                          aria-label="Alternar visibilidade da confirmação de senha"
+                          (click)="showConfirmPassword.set(!showConfirmPassword())"
+                        >
+                          <span class="material-symbols-outlined" aria-hidden="true">
+                            {{ showConfirmPassword() ? 'visibility_off' : 'visibility' }}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              @if (formError(); as error) {
+                <div class="flash flash-danger text-body-sm" role="alert">
+                  {{ error }}
+                </div>
+              }
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Atualizar perfil</button>
+
+                @if (saveSuccess()) {
+                  <span class="save-status text-body-sm" role="status" aria-live="polite">
+                    <span class="material-symbols-outlined save-icon" aria-hidden="true">
+                      check_circle
+                    </span>
+                    <span>Salvo com sucesso</span>
+                  </span>
+                }
+              </div>
+            </form>
+          </section>
+
+          <!-- Cursos Alocados -->
+          <section class="box section-card" aria-labelledby="allocated-courses-heading">
+            <div class="section-header section-header--between">
+              <h2 id="allocated-courses-heading" class="text-headline-sm">Cursos Alocados</h2>
+              <span class="counter-pill text-code-sm">
+                {{ profile().allocatedCourses.length }}
+              </span>
+            </div>
+
+            <div class="courses-list">
+              @for (course of profile().allocatedCourses; track course.code) {
+                <div class="course-row">
+                  <div class="course-identity">
+                    <span class="course-code text-code-sm">{{ course.code }}</span>
+                    <span class="text-body-md course-name">{{ course.name }}</span>
+                  </div>
+
+                  <div class="course-badges">
+                    @for (shift of course.shifts; track shift) {
+                      <span class="shift-pill text-label-sm">{{ shift }}</span>
+                    }
+                    <span
+                      class="course-role-pill text-label-sm"
+                      [class.is-coordinator]="course.role === 'Coordenador'"
+                    >
+                      {{ course.role }}
+                    </span>
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="section-footer">
+              <p class="text-body-sm text-muted">
+                As alocações de curso são gerenciadas pela Coordenação do Departamento ou
+                Administrador do Sistema.
+              </p>
+            </div>
+          </section>
+        </div>
+
+        <!-- Coluna Lateral (35%) -->
+        <aside class="profile-sidebar" aria-label="Foto de perfil e resumo acadêmico">
+          <div class="avatar-section">
+            <span class="text-label-md avatar-label">Foto de perfil</span>
+
+            <div class="avatar-frame">
+              <button
+                type="button"
+                class="avatar-trigger"
+                aria-label="Alterar foto de perfil"
+                (click)="openPhotoModal()"
+              >
+                <img
+                  [src]="profile().avatarUrl"
+                  [alt]="profile().fullName"
+                  class="avatar-img"
+                />
+                <span class="avatar-overlay" aria-hidden="true">
+                  <span class="avatar-overlay-pill text-label-sm">Alterar foto</span>
+                </span>
+              </button>
+
+              <button
+                type="button"
+                class="btn btn-default btn-sm edit-avatar-btn"
+                (click)="openPhotoModal()"
+              >
+                <span class="material-symbols-outlined edit-icon" aria-hidden="true">edit</span>
+                <span>Editar</span>
+              </button>
+            </div>
+
+            <p class="text-body-sm text-muted">
+              Clique na foto para enviar, cortar ou redimensionar uma nova imagem (JPG, PNG, máx.
+              2 MB).
+            </p>
+          </div>
+
+          <section class="box section-card" aria-labelledby="academic-summary-heading">
+            <div class="section-header">
+              <h2 id="academic-summary-heading" class="text-headline-sm">Resumo Acadêmico</h2>
+            </div>
+
+            <div class="summary-rows">
+              <div class="summary-row">
+                <span class="text-body-md text-muted">Cursos Alocados</span>
+                <span class="counter-pill text-code-sm">
+                  {{ profile().summary.allocatedCoursesCount }}
+                </span>
+              </div>
+
+              <div class="summary-row summary-row--stacked">
+                <div class="summary-row-top">
+                  <span class="text-body-md text-muted">Questões Elaboradas</span>
+                  <span class="counter-pill text-code-sm">
+                    {{ profile().summary.authoredQuestionsCount }}
+                  </span>
+                </div>
+                <span class="text-body-sm text-muted summary-sub">
+                  {{ profile().summary.approvedQuestionsCount }} aprovadas •
+                  {{ profile().summary.pendingQuestionsCount }} pendentes
+                </span>
+              </div>
+
+              <div class="summary-row">
+                <span class="text-body-md text-muted">Membro desde</span>
+                <span class="text-code-sm">{{ profile().summary.memberSince }}</span>
+              </div>
+            </div>
+          </section>
+        </aside>
+      </div>
+    </div>
+  </main>
+
+  @if (isPhotoModalOpen()) {
+    <app-photo-editor-modal
+      [currentAvatarUrl]="profile().avatarUrl"
+      (closeModal)="closePhotoModal()"
+      (savePhoto)="onSavePhoto($event)"
+      (removePhoto)="onRemovePhoto()"
+    />
+  }
+
+  <app-footer />
+</div>

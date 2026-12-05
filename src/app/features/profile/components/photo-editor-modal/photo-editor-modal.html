@@ -1,0 +1,153 @@
+<div
+  class="modal-backdrop"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="photo-modal-title"
+  (click)="onBackdropClick($event)"
+>
+  <div class="modal-card">
+    <div class="modal-header">
+      <h3 id="photo-modal-title" class="text-headline-sm">Enviar e editar foto de perfil</h3>
+      <button
+        type="button"
+        class="btn-icon"
+        aria-label="Fechar janela"
+        (click)="closeModal.emit()"
+      >
+        <span class="material-symbols-outlined" aria-hidden="true">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div
+        class="upload-dropzone"
+        [class.is-dragging]="isDraggingFile()"
+        (dragover)="onFileDragOver($event)"
+        (dragleave)="onFileDragLeave($event)"
+        (drop)="onFileDrop($event)"
+      >
+        <input
+          #fileInput
+          type="file"
+          class="sr-only"
+          accept="image/png, image/jpeg, image/webp"
+          (change)="onFileSelected($event)"
+        />
+        <button type="button" class="btn btn-default" (click)="openFilePicker()">
+          Escolher arquivo...
+        </button>
+        <span class="text-body-sm text-muted">ou arraste e solte uma imagem aqui (JPG, PNG, máx. 2 MB)</span>
+      </div>
+
+      @if (errorMessage(); as error) {
+        <div class="flash flash-danger modal-error text-body-sm" role="alert">
+          {{ error }}
+        </div>
+      }
+
+      <div
+        class="crop-stage"
+        [class.is-panning]="isPanning()"
+        role="application"
+        aria-label="Área de corte circular. Arraste a imagem para reposicionar."
+        (pointerdown)="onPointerDown($event)"
+        (pointermove)="onPointerMove($event)"
+        (pointerup)="onPointerUp($event)"
+        (pointercancel)="onPointerUp($event)"
+      >
+        <img
+          #previewImg
+          [src]="imageSource()"
+          alt="Pré-visualização do recorte da foto"
+          class="crop-image"
+          [style.transform]="imageTransform"
+          draggable="false"
+        />
+        <div class="crop-circle-mask" aria-hidden="true"></div>
+      </div>
+
+      <p class="text-body-sm text-muted crop-hint">
+        Arraste a foto para ajustar o enquadramento ou use o zoom para redimensionar.
+      </p>
+
+      <div class="controls-stack">
+        <div class="zoom-row">
+          <label for="avatar-zoom-slider" class="text-label-sm zoom-label">Zoom:</label>
+          <button
+            type="button"
+            class="btn-icon step-btn"
+            aria-label="Diminuir zoom"
+            (click)="stepZoom(-0.15)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">remove</span>
+          </button>
+          <input
+            id="avatar-zoom-slider"
+            type="range"
+            class="zoom-slider"
+            min="1"
+            max="3"
+            step="0.05"
+            [value]="zoom()"
+            (input)="onZoomInput($event)"
+          />
+          <button
+            type="button"
+            class="btn-icon step-btn"
+            aria-label="Aumentar zoom"
+            (click)="stepZoom(0.15)"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+          </button>
+          <span class="text-code-sm zoom-value">{{ zoom().toFixed(2) }}×</span>
+        </div>
+
+        <div class="transform-actions">
+          <button
+            type="button"
+            class="btn btn-default btn-sm"
+            (click)="rotateBy(-90)"
+          >
+            <span class="material-symbols-outlined tool-icon" aria-hidden="true">rotate_left</span>
+            <span>Girar -90°</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-default btn-sm"
+            (click)="rotateBy(90)"
+          >
+            <span class="material-symbols-outlined tool-icon" aria-hidden="true">rotate_right</span>
+            <span>Girar +90°</span>
+          </button>
+          <button
+            type="button"
+            class="btn btn-default btn-sm"
+            (click)="resetAdjustments()"
+          >
+            <span class="material-symbols-outlined tool-icon" aria-hidden="true">center_focus_strong</span>
+            <span>Centralizar</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="modal-footer">
+      <button
+        type="button"
+        class="remove-photo-link text-label-sm"
+        (click)="removePhoto.emit()"
+      >
+        Remover foto atual
+      </button>
+
+      <div class="footer-actions">
+        <button type="button" class="btn btn-default" (click)="closeModal.emit()">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn-primary" (click)="onConfirmSave()">
+          Definir nova foto
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
