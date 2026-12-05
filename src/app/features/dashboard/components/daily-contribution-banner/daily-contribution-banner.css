@@ -65,3 +65,13 @@
   }
 }
 
+
+.contribution-banner.is-completed {
+  border-color: #4ac26b;
+  background-color: #f2fbf4;
+}
+
+.contribution-banner.is-completed .banner-icon-badge {
+  background-color: #1a7f37;
+  color: #ffffff;
+}
