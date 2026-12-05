@@ -54,6 +54,29 @@ export const routes: Routes = [
     loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.Dashboard),
   },
   {
+    path: 'question-repository',
+    canActivate: [nonAdminGuard],
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Repositório de Questões - AcademiaBank',
+        loadComponent: () =>
+          import('./features/question-repository/question-repository').then(
+            (m) => m.QuestionRepository,
+          ),
+      },
+      {
+        path: 'question/:id',
+        title: 'Visualizar e Avaliar Questão - AcademiaBank',
+        loadComponent: () =>
+          import('./features/question-repository/components/question-reader/question-reader').then(
+            (m) => m.QuestionReader,
+          ),
+      },
+    ],
+  },
+  {
     path: 'question-studio',
     title: 'Estúdio de Questões - AcademiaBank',
     canActivate: [nonAdminGuard],

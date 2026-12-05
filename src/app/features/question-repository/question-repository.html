@@ -1,0 +1,365 @@
+<div class="repo-page">
+  <app-header activeTab="question-repository" (searchChange)="onHeaderSearch($event)" />
+
+  <main class="repo-main">
+    <div class="repo-container">
+      <!-- Top Action & Path Breadcrumb Bar -->
+      <section class="repo-toolbar" aria-label="Navegação e ações do repositório">
+        <div class="toolbar-left">
+          <div class="semester-select-wrap">
+            <span class="material-symbols-outlined semester-icon" aria-hidden="true">
+              calendar_today
+            </span>
+            <label class="sr-only" for="repo-semester-select">Semestre letivo</label>
+            <select
+              id="repo-semester-select"
+              class="semester-select text-label-md"
+              [value]="selectedSemester()"
+              (change)="onSemesterChange($event)"
+            >
+              @for (sem of semesters; track sem) {
+                <option [value]="sem" [selected]="sem === selectedSemester()">
+                  Semestre: {{ sem }}
+                </option>
+              }
+            </select>
+          </div>
+
+          <nav class="path-breadcrumb text-code-md" aria-label="Caminho da pasta atual">
+            @for (crumb of breadcrumbs(); track crumb.label; let isLast = $last) {
+              @if (isLast) {
+                <span class="crumb-current">{{ crumb.label }}</span>
+              } @else {
+                <button
+                  type="button"
+                  class="crumb-link"
+                  (click)="navigateToBreadcrumb(crumb)"
+                >
+                  {{ crumb.label }}
+                </button>
+              }
+              <span class="crumb-sep" aria-hidden="true">/</span>
+            }
+          </nav>
+        </div>
+
+        <div class="toolbar-right">
+          <div class="quick-filter-wrap">
+            <span class="material-symbols-outlined quick-filter-icon" aria-hidden="true">
+              filter_list
+            </span>
+            <label class="sr-only" for="directory-filter-input">
+              Filtrar pasta, disciplina ou questão
+            </label>
+            <input
+              id="directory-filter-input"
+              type="text"
+              class="quick-filter-input text-body-sm"
+              placeholder="Ir para pasta, disciplina ou questão..."
+              [value]="filterQuery()"
+              (input)="onFilterInput($event)"
+            />
+          </div>
+
+          @if (currentLevel() === 'subject') {
+            <button
+              type="button"
+              class="btn btn-default toolbar-btn text-label-md"
+              (click)="toggleCreateFolder()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">create_new_folder</span>
+              <span>+ Criar Pasta / Tópico</span>
+            </button>
+          }
+
+          <a routerLink="/question-studio" class="btn btn-primary toolbar-btn text-label-md">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            <span>Nova Questão</span>
+          </a>
+        </div>
+      </section>
+
+      <!-- Inline Create Subtopic Folder Form -->
+      @if (createFolderOpen() && currentSubject(); as subject) {
+        <form class="box create-folder-bar" (submit)="submitNewFolder($event)">
+          <span class="material-symbols-outlined create-folder-icon" aria-hidden="true">
+            folder
+          </span>
+          <span class="text-label-sm text-muted">Nova pasta em {{ subject.name }}:</span>
+          <input
+            type="text"
+            class="form-input create-folder-input text-body-sm"
+            placeholder="Nome do subtópico (ex: Árvores Rubro-Negras)"
+            [value]="newFolderName()"
+            (input)="onNewFolderInput($event)"
+          />
+          <button
+            type="submit"
+            class="btn btn-primary btn-sm"
+            [disabled]="!newFolderName().trim()"
+          >
+            Criar Pasta
+          </button>
+          <button type="button" class="btn btn-default btn-sm" (click)="toggleCreateFolder()">
+            Cancelar
+          </button>
+        </form>
+      }
+
+      <!-- Directory Tree Explorer (Primer Box) -->
+      @if (currentLevel() !== 'subtopic') {
+        <section class="box explorer-box" aria-label="Explorador de pastas do repositório">
+          <div class="explorer-header">
+            <div class="explorer-commit-info text-body-sm">
+              <span class="commit-avatar text-label-sm" aria-hidden="true">PE</span>
+              <span class="commit-author">@prof_esdras</span>
+              <span class="text-muted">
+                Atualizou questões em Algoritmos e Estruturas de Dados
+              </span>
+              <span class="dot-sep" aria-hidden="true">•</span>
+              <code class="commit-hash text-code-sm">a4c91e2</code>
+              <span class="dot-sep" aria-hidden="true">•</span>
+              <span class="text-muted">há 2 horas</span>
+            </div>
+
+            <div class="text-code-sm text-muted">
+              {{ directoryRows().length }} pasta(s) • {{ scopedQuestions().length }} questão(ões)
+            </div>
+          </div>
+
+          <div class="explorer-rows">
+            @if (currentLevel() !== 'root') {
+              <div class="explorer-parent-row">
+                <button
+                  type="button"
+                  class="parent-link text-code-md"
+                  (click)="navigateUp()"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">
+                    drive_folder_upload
+                  </span>
+                  <span>..</span>
+                </button>
+              </div>
+            }
+
+            @if (directoryRows().length === 0) {
+              <div class="explorer-empty text-body-sm text-muted">
+                Nenhuma pasta encontrada para o filtro atual.
+              </div>
+            } @else {
+              @for (row of directoryRows(); track row.id) {
+                <div class="directory-row">
+                  <div class="dir-col-name">
+                    <span class="material-symbols-outlined folder-icon" aria-hidden="true">
+                      folder
+                    </span>
+                    <button
+                      type="button"
+                      class="dir-link text-body-md"
+                      (click)="openDirectory(row)"
+                    >
+                      {{ row.slug }}
+                    </button>
+                    @if (row.code) {
+                      <span class="code-pill text-code-sm">{{ row.code }}</span>
+                    }
+                  </div>
+
+                  <div class="dir-col-latest text-body-sm">
+                    @if (row.latestQuestionId !== null) {
+                      <button
+                        type="button"
+                        class="latest-question-link text-body-sm"
+                        (click)="openQuestion(row.latestQuestionId)"
+                      >
+                        {{ row.latestQuestionLabel }}
+                      </button>
+                    } @else {
+                      <span class="text-muted">{{ row.latestQuestionLabel }}</span>
+                    }
+                  </div>
+
+                  <div class="dir-col-counts">
+                    <span class="pill-pending text-code-sm">{{ row.pendingCount }} pendentes</span>
+                    <span class="pill-approved text-code-sm">{{ row.approvedCount }} aprovadas</span>
+                  </div>
+
+                  <div class="dir-col-time text-body-sm text-muted">
+                    {{ row.updatedLabel }}
+                  </div>
+                </div>
+              }
+            }
+          </div>
+        </section>
+      } @else {
+        <div class="subtopic-parent-bar">
+          <button type="button" class="btn btn-default btn-sm" (click)="navigateUp()">
+            <span class="material-symbols-outlined" aria-hidden="true">drive_folder_upload</span>
+            <span>Voltar para {{ currentSubject()?.name }}</span>
+          </button>
+          <span class="text-body-sm text-muted">
+            Exibindo questões da pasta <strong>{{ currentSubtopic()?.name }}</strong>
+          </span>
+        </div>
+      }
+
+      <!-- Forum & Recent Questions Feed in Current Directory (Primer Box) -->
+      <section class="box feed-box" aria-label="Questões e discussões na pasta atual">
+        <div class="feed-header">
+          <div class="feed-tabs" role="tablist" aria-label="Filtro de status das questões">
+            <button
+              type="button"
+              role="tab"
+              class="feed-tab text-label-md"
+              [class.is-active]="activeFeedTab() === 'pending'"
+              [attr.aria-selected]="activeFeedTab() === 'pending'"
+              (click)="activeFeedTab.set('pending')"
+            >
+              <span>💬 Discussões Ativas e Pendentes ({{ pendingQuestions().length }})</span>
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              class="feed-tab text-label-md"
+              [class.is-active]="activeFeedTab() === 'approved'"
+              [attr.aria-selected]="activeFeedTab() === 'approved'"
+              (click)="activeFeedTab.set('approved')"
+            >
+              <span>✅ Aprovadas na Pasta ({{ approvedQuestions().length }})</span>
+            </button>
+          </div>
+
+          <div class="sort-wrap">
+            <label class="sr-only" for="feed-sort-select">Ordenar questões</label>
+            <select
+              id="feed-sort-select"
+              class="sort-select text-body-sm"
+              [value]="sortBy()"
+              (change)="onSortChange($event)"
+            >
+              <option value="latest">Ordenar: Mais recentes</option>
+              <option value="most-voted">Ordenar: Mais votadas</option>
+              <option value="most-commented">Ordenar: Mais comentadas</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="feed-list">
+          @if (displayedFeedQuestions().length === 0) {
+            <div class="feed-empty text-body-md text-muted">
+              Nenhuma questão encontrada nesta aba para a pasta atual.
+            </div>
+          } @else {
+            @for (q of displayedFeedQuestions(); track q.id) {
+              <article class="thread-row">
+                <div class="thread-left">
+                  <div class="thread-controls">
+                    @if (q.status === 'approved') {
+                      <span
+                        class="material-symbols-outlined status-icon status-icon--approved"
+                        title="Aprovada"
+                      >
+                        check_circle
+                      </span>
+                    } @else if (q.status === 'revision_requested') {
+                      <span
+                        class="material-symbols-outlined status-icon status-icon--revision"
+                        title="Revisão Solicitada"
+                      >
+                        chat_bubble
+                      </span>
+                    } @else {
+                      <span
+                        class="material-symbols-outlined status-icon status-icon--pending"
+                        title="Aguardando Revisão"
+                      >
+                        rate_review
+                      </span>
+                    }
+
+                    <button
+                      type="button"
+                      class="upvote-box text-code-sm"
+                      [class.is-voted]="q.upvotedByMe"
+                      [attr.aria-pressed]="q.upvotedByMe"
+                      [attr.aria-label]="'Votar útil na questão ' + q.uid"
+                      (click)="toggleUpvote(q.id, $event)"
+                    >
+                      <span class="upvote-arrow" aria-hidden="true">▲</span>
+                      <span class="upvote-count">{{ q.upvotes }}</span>
+                    </button>
+                  </div>
+
+                  <div class="thread-body">
+                    <div class="thread-title-row">
+                      <button
+                        type="button"
+                        class="thread-title text-headline-sm"
+                        (click)="openQuestion(q.id)"
+                      >
+                        {{ q.uid }} {{ q.title }}
+                      </button>
+
+                      <span class="code-pill text-code-sm">{{ getSubjectCode(q.subjectId) }}</span>
+
+                      <span
+                        class="meta-pill text-label-sm"
+                        [class.pill-hard]="q.difficulty === 'hard' || q.difficulty === 'challenging'"
+                        [class.pill-medium]="q.difficulty === 'medium'"
+                        [class.pill-easy]="q.difficulty === 'easy'"
+                      >
+                        {{ difficultyLabel(q.difficulty) }}
+                        @if (q.difficultyIndex) {
+                          ({{ q.difficultyIndex }})
+                        }
+                      </span>
+
+                      @if (q.status === 'approved') {
+                        <span class="meta-pill pill-approved text-label-sm">
+                          Usada em {{ q.usedInExamsCount }} prova(s)
+                        </span>
+                      } @else if (q.status === 'revision_requested') {
+                        <span class="meta-pill pill-hard text-label-sm">
+                          {{ formatLabel(q.format) }} • Revisão Solicitada
+                        </span>
+                      } @else {
+                        <span class="meta-pill pill-pending text-label-sm">
+                          {{ statusLabel(q.status) }}
+                        </span>
+                      }
+                    </div>
+
+                    <p class="text-body-sm text-muted thread-meta">
+                      {{ q.activitySummary }}
+                    </p>
+                  </div>
+                </div>
+
+                <div class="thread-right">
+                  <span class="author-chip text-label-sm" [title]="q.authorName">
+                    {{ q.authorInitials }}
+                  </span>
+
+                  <button
+                    type="button"
+                    class="comments-link text-code-sm"
+                    [attr.aria-label]="'Abrir questão ' + q.uid + ' com ' + q.comments.length + ' comentários'"
+                    (click)="openQuestion(q.id)"
+                  >
+                    <span aria-hidden="true">💬</span>
+                    <span>{{ q.comments.length }}</span>
+                  </button>
+                </div>
+              </article>
+            }
+          }
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <app-footer />
+</div>

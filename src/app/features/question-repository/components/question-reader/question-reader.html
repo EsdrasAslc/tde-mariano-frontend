@@ -1,0 +1,397 @@
+<div class="reader-page">
+  <app-header activeTab="question-repository" />
+
+  <main class="reader-main">
+    <div class="reader-container">
+      @if (question(); as q) {
+        <!-- Top Breadcrumb & Navigation Strip -->
+        <div class="reader-top-strip">
+          <div class="strip-left">
+            <a
+              routerLink="/question-repository"
+              [queryParams]="backQueryParams()"
+              class="btn btn-default strip-btn text-label-md"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+              <span>Voltar para a pasta ({{ subject()?.code || 'Repositório' }})</span>
+            </a>
+
+            <div class="strip-path text-code-sm">
+              <span>{{ course()?.slug || 'curso' }}</span>
+              <span aria-hidden="true">/</span>
+              <span>{{ subject()?.slug || 'disciplina' }}</span>
+              <span aria-hidden="true">/</span>
+              <span class="strip-uid">{{ q.uid }}</span>
+            </div>
+          </div>
+
+          <div class="strip-nav-buttons">
+            <button
+              type="button"
+              class="btn btn-default strip-nav-btn text-label-sm"
+              [disabled]="previousQuestionId() === null"
+              (click)="goToSibling(previousQuestionId())"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_left</span>
+              <span>Questão Anterior</span>
+            </button>
+
+            <button
+              type="button"
+              class="btn btn-default strip-nav-btn text-label-sm"
+              [disabled]="nextQuestionId() === null"
+              (click)="goToSibling(nextQuestionId())"
+            >
+              <span>Próxima Questão</span>
+              <span class="material-symbols-outlined" aria-hidden="true">chevron_right</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Main Reading Card -->
+        <article class="box reader-card">
+          <!-- 1. Clean Question Header -->
+          <header class="reader-header">
+            <div class="header-badges">
+              @if (course(); as c) {
+                <span class="badge-pill badge-neutral text-label-sm">{{ c.name }}</span>
+              }
+              @if (subject(); as s) {
+                <span class="badge-pill badge-primary text-label-sm">
+                  {{ s.code }} • {{ s.name }}
+                </span>
+              }
+              <span
+                class="badge-pill text-label-sm"
+                [class.badge-danger]="q.difficulty === 'hard' || q.difficulty === 'challenging'"
+                [class.badge-primary]="q.difficulty === 'medium'"
+                [class.badge-success]="q.difficulty === 'easy'"
+              >
+                {{ difficultyLabel(q.difficulty) }}
+              </span>
+              <span class="badge-pill badge-outline text-label-sm">
+                Usada em {{ q.usedInExamsCount }} prova(s)
+              </span>
+              <span
+                class="badge-pill text-label-sm"
+                [class.badge-success]="q.status === 'approved'"
+                [class.badge-purple]="q.status === 'await_revision'"
+                [class.badge-danger]="q.status === 'revision_requested'"
+              >
+                {{ statusLabel(q.status) }}
+              </span>
+            </div>
+
+            <h1 class="text-headline-lg reader-title">
+              {{ q.uid }} — {{ q.title }}
+            </h1>
+
+            <div class="reader-author-row text-body-md text-muted">
+              <span class="author-avatar text-label-sm" aria-hidden="true">
+                {{ q.authorInitials }}
+              </span>
+              <span>
+                Elaborada por <strong class="author-strong">{{ q.authorName }}</strong>
+              </span>
+              <span class="dot-sep" aria-hidden="true">•</span>
+              @if (q.status === 'approved') {
+                <span class="verified-label">
+                  <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+                  <span>{{ q.reviewedByLabel || 'Aprovada pela Coordenação' }}</span>
+                </span>
+              } @else {
+                <span>{{ q.reviewedByLabel || statusLabel(q.status) }}</span>
+              }
+              <span class="dot-sep" aria-hidden="true">•</span>
+              <span>Atualizada {{ q.updatedLabel }}</span>
+            </div>
+          </header>
+
+          <!-- 2. Spacious Problem Statement (Enunciado) -->
+          <section class="reader-section" aria-labelledby="stem-section-heading">
+            <h2 id="stem-section-heading" class="text-headline-sm section-title">Enunciado</h2>
+
+            <div class="rendered-content text-body-lg" [innerHTML]="stemHtml()"></div>
+
+            @if (q.figure; as fig) {
+              <figure class="embedded-figure">
+                @if (figureSvgHtml(); as svg) {
+                  <div class="figure-svg-wrap" [innerHTML]="svg"></div>
+                } @else if (fig.imageUrl) {
+                  <img class="figure-img" [src]="fig.imageUrl" [alt]="fig.caption" />
+                }
+                <figcaption class="text-body-sm text-muted figure-caption">
+                  {{ fig.caption }}
+                </figcaption>
+              </figure>
+            }
+          </section>
+
+          <!-- 3. Interactive Answer Alternatives / Solution -->
+          <section class="reader-section" aria-labelledby="answers-section-heading">
+            <div class="answers-header">
+              <h2 id="answers-section-heading" class="text-headline-sm section-title">
+                @if (q.format === 'free-proof') {
+                  Resposta Discursiva e Critérios
+                } @else if (q.format === 'numerical') {
+                  Resposta Numérica Esperada
+                } @else {
+                  Alternativas da Questão
+                }
+              </h2>
+
+              <label class="answer-key-toggle">
+                <span class="material-symbols-outlined toggle-eye" aria-hidden="true">
+                  visibility
+                </span>
+                <span class="text-label-md">Mostrar Gabarito e Explicação</span>
+                <input
+                  type="checkbox"
+                  class="toggle-checkbox"
+                  [checked]="showAnswerKey()"
+                  (change)="onToggleAnswerKey($event)"
+                />
+              </label>
+            </div>
+
+            @if (q.format === 'single-choice' || q.format === 'multi-select') {
+              <div class="alternatives-list">
+                @for (alt of q.alternatives; track alt.label) {
+                  <div
+                    class="alternative-card"
+                    [class.is-correct]="showAnswerKey() && alt.isCorrect"
+                  >
+                    <div class="alternative-main">
+                      <span
+                        class="alternative-letter text-label-sm"
+                        [class.is-correct]="showAnswerKey() && alt.isCorrect"
+                      >
+                        {{ alt.label }}
+                      </span>
+
+                      <div class="alternative-content">
+                        <div
+                          class="rendered-inline text-body-md"
+                          [innerHTML]="renderInlineHtml(alt.expression)"
+                        ></div>
+
+                        @if (showAnswerKey() && alt.rationale) {
+                          <div
+                            class="alternative-rationale text-body-sm text-muted"
+                            [innerHTML]="renderInlineHtml(alt.rationale)"
+                          ></div>
+                        }
+                      </div>
+                    </div>
+
+                    @if (showAnswerKey() && alt.isCorrect) {
+                      <span class="correct-pill text-label-sm">
+                        <span class="material-symbols-outlined" aria-hidden="true">
+                          check_circle
+                        </span>
+                        <span>Gabarito Oficial</span>
+                      </span>
+                    }
+                  </div>
+                }
+              </div>
+            } @else if (q.format === 'free-proof') {
+              @if (showAnswerKey()) {
+                <div class="structured-answer-box">
+                  <div>
+                    <div class="text-label-sm answer-sublabel">Solução Esperada</div>
+                    <p class="text-body-md">{{ q.freeProofSolution }}</p>
+                  </div>
+                  @if (q.freeProofRubric) {
+                    <div class="rubric-divider">
+                      <div class="text-label-sm answer-sublabel">Rubrica de Correção</div>
+                      <p class="text-body-md">{{ q.freeProofRubric }}</p>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="text-body-sm text-muted">
+                  Ative "Mostrar Gabarito e Explicação" para visualizar a solução esperada e a
+                  rubrica de correção.
+                </p>
+              }
+            } @else if (q.format === 'numerical') {
+              @if (showAnswerKey()) {
+                <div class="structured-answer-box numerical-box">
+                  <span class="text-label-sm answer-sublabel">Valor Esperado</span>
+                  <span class="text-code-md numerical-value">
+                    {{ q.numericalExpected }} ± {{ q.numericalTolerance || '0' }}
+                    {{ q.numericalUnit }}
+                  </span>
+                </div>
+              } @else {
+                <p class="text-body-sm text-muted">
+                  Ative "Mostrar Gabarito e Explicação" para exibir o valor numérico oficial.
+                </p>
+              }
+            }
+          </section>
+
+          <!-- 4. Pedagogical Explanation / Resolution Box -->
+          @if (showAnswerKey() && q.teachingNotes) {
+            <section class="explanation-box" aria-labelledby="teaching-notes-heading">
+              <div class="explanation-header text-headline-sm">
+                <span class="material-symbols-outlined" aria-hidden="true">lightbulb</span>
+                <h3 id="teaching-notes-heading">Resolução do Autor e Notas Pedagógicas</h3>
+              </div>
+              <div class="rendered-content text-body-md" [innerHTML]="teachingNotesHtml()"></div>
+            </section>
+          }
+
+          <!-- 5. Peer Review / Evaluation Panel (Opção A: Professor e Coordenador, exceto autor) -->
+          <section class="review-panel" aria-labelledby="review-panel-heading">
+            <div class="review-panel-header">
+              <h3 id="review-panel-heading" class="text-headline-sm">
+                Avaliação e Revisão por Pares
+              </h3>
+              <span class="text-body-sm text-muted">
+                Status atual: <strong>{{ statusLabel(q.status) }}</strong>
+              </span>
+            </div>
+
+            @if (feedbackMessage(); as msg) {
+              <div class="review-feedback text-body-sm" role="status" aria-live="polite">
+                <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                <span>{{ msg }}</span>
+              </div>
+            }
+
+            @if (canReviewQuestion()) {
+              <label class="sr-only" for="review-note-input">
+                Observações da avaliação (opcional)
+              </label>
+              <textarea
+                id="review-note-input"
+                class="review-textarea text-body-sm"
+                rows="2"
+                placeholder="Adicione uma justificativa pedagógica ou sugestão de ajuste (opcional — será registrada nos comentários)..."
+                [value]="reviewNote()"
+                (input)="onReviewNoteInput($event)"
+              ></textarea>
+
+              <div class="review-actions">
+                <button
+                  type="button"
+                  class="btn btn-primary review-btn text-label-md"
+                  (click)="onSubmitReview('approve')"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+                  <span>Aprovar Questão</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="btn btn-danger review-btn text-label-md"
+                  (click)="onSubmitReview('request_revision')"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">edit_note</span>
+                  <span>Solicitar Revisão</span>
+                </button>
+              </div>
+            } @else if (isOwnQuestion()) {
+              <p class="text-body-sm text-muted own-question-note">
+                Você é o autor desta questão. A aprovação ou solicitação de revisão deve ser
+                realizada por outro professor ou coordenador.
+              </p>
+            }
+          </section>
+
+          <!-- 6. Friendly Bottom Action Bar -->
+          <footer class="reader-footer">
+            <button
+              type="button"
+              class="btn btn-default action-btn text-label-md"
+              [class.is-upvoted]="q.upvotedByMe"
+              [attr.aria-pressed]="q.upvotedByMe"
+              (click)="onToggleUpvote()"
+            >
+              <span class="material-symbols-outlined action-icon-primary" aria-hidden="true">
+                thumb_up
+              </span>
+              <span>Útil / Curtir ({{ q.upvotes }})</span>
+            </button>
+
+            <a routerLink="/question-studio" class="btn btn-default action-btn text-label-md">
+              <span class="material-symbols-outlined" aria-hidden="true">content_copy</span>
+              <span>Duplicar e Editar no Estúdio</span>
+            </a>
+          </footer>
+        </article>
+
+        <!-- Below Reading Card: Peer Comments -->
+        <section class="comments-section" aria-labelledby="comments-heading">
+          <h2 id="comments-heading" class="text-headline-sm">
+            Comentários dos Professores • {{ q.comments.length }}
+          </h2>
+
+          <div class="comments-list">
+            @if (q.comments.length === 0) {
+              <p class="text-body-sm text-muted empty-comments">
+                Nenhum comentário registrado ainda. Seja o primeiro a deixar uma nota pedagógica.
+              </p>
+            } @else {
+              @for (comment of q.comments; track comment.id) {
+                <div class="box comment-card">
+                  <div
+                    class="comment-avatar text-label-sm"
+                    [style.background-color]="comment.avatarBg"
+                    [style.color]="comment.avatarFg"
+                    aria-hidden="true"
+                  >
+                    {{ comment.authorInitials }}
+                  </div>
+                  <div class="comment-body">
+                    <div class="comment-meta">
+                      <span class="text-label-md comment-author">{{ comment.authorHandle }}</span>
+                      <span class="text-body-sm text-muted">• {{ comment.createdAtLabel }}</span>
+                    </div>
+                    <p class="text-body-md comment-text">{{ comment.content }}</p>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+
+          <form class="box comment-form" (submit)="onPostComment($event)">
+            <label class="sr-only" for="comment-input">Escreva um comentário pedagógico</label>
+            <textarea
+              id="comment-input"
+              class="comment-textarea text-body-md"
+              rows="2"
+              placeholder="Escreva uma nota pedagógica ou comentário sobre esta questão..."
+              [value]="commentDraft()"
+              (input)="onCommentInput($event)"
+            ></textarea>
+            <div class="comment-form-actions">
+              <button
+                type="submit"
+                class="btn btn-primary comment-submit-btn text-label-md"
+                [disabled]="!commentDraft().trim()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">send</span>
+                <span>Publicar Comentário</span>
+              </button>
+            </div>
+          </form>
+        </section>
+      } @else {
+        <div class="box not-found-card">
+          <h1 class="text-headline-md">Questão não encontrada</h1>
+          <p class="text-body-md text-muted">
+            O identificador solicitado não foi localizado no repositório atual.
+          </p>
+          <a routerLink="/question-repository" class="btn btn-primary">
+            Voltar ao Repositório de Questões
+          </a>
+        </div>
+      }
+    </div>
+  </main>
+
+  <app-footer />
+</div>

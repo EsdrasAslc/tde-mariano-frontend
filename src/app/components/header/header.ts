@@ -56,7 +56,7 @@ export class Header {
       id: 'question-repository',
       label: 'Repositório de Questões',
       icon: 'inventory_2',
-      route: '/dashboard',
+      route: '/question-repository',
       count: '1.4k',
     },
     {
