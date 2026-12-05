@@ -62,9 +62,22 @@ export const routes: Routes = [
   },
   {
     path: 'profile',
-    title: 'Perfil Público e Conta - AcademiaBank',
     canActivate: [nonAdminGuard],
-    loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+    children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        title: 'Perfil Público e Conta - AcademiaBank',
+        data: { profileSection: 'account' },
+        loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+      },
+      {
+        path: 'streak',
+        title: 'Streak e Missões - Perfil - AcademiaBank',
+        data: { profileSection: 'streak' },
+        loadComponent: () => import('./features/profile/profile').then((m) => m.Profile),
+      },
+    ],
   },
   {
     path: 'coordinator',

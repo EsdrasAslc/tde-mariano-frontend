@@ -1,0 +1,422 @@
+<div class="streak-wrapper">
+  <!-- Sub-Header -->
+  <div class="streak-subheader">
+    <div class="streak-subheader-top">
+      <div>
+        <h2 class="text-headline-md streak-heading">Streak, Missões e Ranking Docente</h2>
+        <p class="text-body-md text-muted streak-subtitle">
+          Acompanhe sua sequência diária de autoria, conclua missões de revisão por pares e suba no
+          ranking docente.
+        </p>
+      </div>
+
+      <span class="term-pill text-label-sm">
+        <span class="term-dot" aria-hidden="true"></span>
+        <span>Semestre 2026.2 Ativo</span>
+      </span>
+    </div>
+
+    <!-- Sub-Tabs -->
+    <div class="streak-tabs" role="tablist" aria-label="Visualizações de streak e conquistas">
+      <button
+        id="tab-btn-quests"
+        type="button"
+        role="tab"
+        class="streak-tab text-label-md"
+        [class.is-active]="activeSubTab() === 'quests'"
+        [attr.aria-selected]="activeSubTab() === 'quests'"
+        aria-controls="tab-panel-quests"
+        (click)="selectSubTab('quests')"
+      >
+        <span>🔥 Missões e Streak</span>
+      </button>
+
+      <button
+        id="tab-btn-badges"
+        type="button"
+        role="tab"
+        class="streak-tab text-label-md"
+        [class.is-active]="activeSubTab() === 'badges'"
+        [attr.aria-selected]="activeSubTab() === 'badges'"
+        aria-controls="tab-panel-badges"
+        (click)="selectSubTab('badges')"
+      >
+        <span>🏅 Conquistas</span>
+        <span class="tab-counter text-label-sm">
+          {{ unlockedCount() }} / {{ allBadges.length }}
+        </span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== ABA 1: MISSÕES E STREAK ==================== -->
+  @if (activeSubTab() === 'quests') {
+    <section
+      id="tab-panel-quests"
+      role="tabpanel"
+      aria-labelledby="tab-btn-quests"
+      class="streak-content"
+    >
+      <!-- Banner Superior (3 Cards Táteis) -->
+      <div class="hero-stats-grid">
+        <!-- Card 1: Sequência Atual -->
+        <div class="duo-card-orange stat-card">
+          <div class="stat-icon-box stat-icon-box--orange">
+            <span class="material-symbols-outlined stat-icon-orange" aria-hidden="true">
+              local_fire_department
+            </span>
+          </div>
+          <div class="stat-body">
+            <div class="stat-kicker stat-kicker--orange text-label-sm">SEQUÊNCIA ATUAL</div>
+            <div class="stat-value text-headline-md">12 Dias de Sequência!</div>
+            <p class="stat-caption stat-caption--orange text-body-sm">
+              Você está em chamas! Conclua 1 tarefa hoje para estender sua sequência.
+            </p>
+          </div>
+        </div>
+
+        <!-- Card 2: Maior Sequência -->
+        <div class="duo-card stat-card">
+          <div class="stat-icon-box stat-icon-box--gold">
+            <span class="material-symbols-outlined stat-icon-gold" aria-hidden="true">
+              workspace_premium
+            </span>
+          </div>
+          <div class="stat-body">
+            <div class="stat-kicker text-label-sm">MAIOR SEQUÊNCIA</div>
+            <div class="stat-value text-headline-md">Recorde de 29 Dias</div>
+            <p class="stat-caption text-body-sm">14/09/2026 – 12/10/2026</p>
+          </div>
+        </div>
+
+        <!-- Card 3: Atividade Semanal -->
+        <div class="duo-card stat-card">
+          <div class="stat-icon-box stat-icon-box--green">
+            <span class="material-symbols-outlined stat-icon-green" aria-hidden="true">bolt</span>
+          </div>
+          <div class="stat-body">
+            <div class="stat-kicker text-label-sm">ATIVIDADE SEMANAL</div>
+            <div class="stat-value text-headline-md">18 Ações</div>
+            <p class="stat-caption text-body-sm">Questões e revisões nesta semana</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Layout em 2 Colunas (Esquerda ~66% | Direita ~34%) -->
+      <div class="streak-two-col">
+        <!-- Coluna Esquerda: Missões Diárias + Semanais -->
+        <div class="streak-left-col">
+          <!-- Missões Diárias -->
+          <div class="duo-card quest-card">
+            <div class="quest-card-header">
+              <h3 class="text-headline-md">Missões Diárias</h3>
+              <span class="reset-pill reset-pill--orange text-label-sm">
+                ⏰ Reinicia em 06h 12m
+              </span>
+            </div>
+
+            <div class="quests-list">
+              @for (quest of dailyQuests; track quest.id) {
+                @if (quest.completed && quest.rewardLabel) {
+                  <div class="quest-row quest-row--done">
+                    <div class="quest-row-info">
+                      <div class="quest-icon-box quest-icon-box--green-solid">
+                        <span class="material-symbols-outlined" aria-hidden="true">
+                          {{ quest.icon }}
+                        </span>
+                      </div>
+                      <span class="text-body-md quest-title">{{ quest.title }}</span>
+                    </div>
+
+                    <span class="duo-pill-green reward-pill text-label-sm">
+                      {{ quest.rewardLabel }}
+                    </span>
+                  </div>
+                } @else {
+                  <div class="quest-row quest-row--progress">
+                    <div class="quest-row-info">
+                      <div
+                        class="quest-icon-box"
+                        [class.quest-icon-box--blue]="quest.iconTheme === 'blue'"
+                        [class.quest-icon-box--gold]="quest.iconTheme === 'gold'"
+                        [class.quest-icon-box--green]="quest.iconTheme === 'green'"
+                      >
+                        <span class="material-symbols-outlined" aria-hidden="true">
+                          {{ quest.icon }}
+                        </span>
+                      </div>
+                      <span class="text-body-md quest-title">{{ quest.title }}</span>
+                    </div>
+
+                    <div class="duo-progress-track">
+                      <div
+                        class="duo-progress-fill"
+                        [class.duo-progress-fill-green]="quest.progressTheme === 'green'"
+                        [class.duo-progress-fill-gold]="quest.progressTheme === 'gold'"
+                        [class.duo-progress-fill-blue]="quest.progressTheme === 'blue'"
+                        [style.width.%]="progressPercent(quest.current, quest.target)"
+                      ></div>
+                      <span
+                        class="duo-progress-label text-label-sm"
+                        [class.is-light]="quest.completed"
+                      >
+                        {{ quest.current }} / {{ quest.target }}{{ quest.completed ? ' ✓' : '' }}
+                      </span>
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+
+          <!-- Missões Semanais -->
+          <div class="duo-card quest-card">
+            <div class="quest-card-header">
+              <h3 class="text-headline-md">Missões Semanais</h3>
+              <span class="reset-pill reset-pill--blue text-label-sm">📅 Termina no domingo</span>
+            </div>
+
+            <div class="quests-list">
+              @for (quest of weeklyQuests; track quest.id) {
+                <div class="quest-row quest-row--progress">
+                  <div class="quest-row-info">
+                    <div
+                      class="quest-icon-box"
+                      [class.quest-icon-box--gold]="quest.iconTheme === 'gold'"
+                      [class.quest-icon-box--green]="quest.iconTheme === 'green'"
+                      [class.quest-icon-box--blue]="quest.iconTheme === 'blue'"
+                    >
+                      <span class="material-symbols-outlined" aria-hidden="true">
+                        {{ quest.icon }}
+                      </span>
+                    </div>
+                    <span class="text-body-md quest-title">{{ quest.title }}</span>
+                  </div>
+
+                  <div class="duo-progress-track">
+                    <div
+                      class="duo-progress-fill"
+                      [class.duo-progress-fill-green]="quest.progressTheme === 'green'"
+                      [class.duo-progress-fill-gold]="quest.progressTheme === 'gold'"
+                      [class.duo-progress-fill-blue]="quest.progressTheme === 'blue'"
+                      [style.width.%]="progressPercent(quest.current, quest.target)"
+                    ></div>
+                    <span
+                      class="duo-progress-label text-label-sm"
+                      [class.is-light]="quest.completed"
+                    >
+                      {{ quest.current }} / {{ quest.target }}{{ quest.completed ? ' ✓' : '' }}
+                    </span>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Calendário de Atividades + Top 5 Sequências -->
+        <div class="streak-right-col">
+          <!-- Calendário de Atividades -->
+          <div class="duo-card calendar-card">
+            <div class="calendar-header">
+              <div>
+                <h3 class="text-headline-sm">Calendário — {{ currentMonth().label }}</h3>
+                <p class="calendar-legend">🔥 Concluído &nbsp;|&nbsp; ❄️ Congelado</p>
+              </div>
+              <div class="calendar-nav">
+                <button
+                  type="button"
+                  class="duo-btn-mini cal-nav-btn"
+                  [disabled]="!canGoPrevMonth()"
+                  aria-label="Mês anterior"
+                  (click)="prevMonth()"
+                >
+                  &lt;
+                </button>
+                <button
+                  type="button"
+                  class="duo-btn-mini cal-nav-btn"
+                  [disabled]="!canGoNextMonth()"
+                  aria-label="Próximo mês"
+                  (click)="nextMonth()"
+                >
+                  &gt;
+                </button>
+              </div>
+            </div>
+
+            <div class="calendar-grid calendar-weekdays" aria-hidden="true">
+              @for (dayName of weekDays; track dayName) {
+                <div class="cal-weekday">{{ dayName }}</div>
+              }
+            </div>
+
+            <div class="calendar-grid">
+              @for (cell of currentMonth().cells; track $index) {
+                @if (cell.day === null) {
+                  <div class="cal-cell-spacer" aria-hidden="true"></div>
+                } @else if (cell.status === 'done') {
+                  <div class="cal-cell cal-day-done" [title]="cell.tooltip ?? ''">
+                    <span class="cal-day-num cal-day-num--done">{{ cell.day }}</span>
+                    <span class="cal-day-emoji" aria-hidden="true">🔥</span>
+                  </div>
+                } @else if (cell.status === 'frozen') {
+                  <div class="cal-cell cal-day-frozen" [title]="cell.tooltip ?? ''">
+                    <span class="cal-day-num cal-day-num--frozen">{{ cell.day }}</span>
+                    <span class="cal-day-emoji" aria-hidden="true">❄️</span>
+                  </div>
+                } @else if (cell.status === 'today') {
+                  <div class="cal-cell cal-day-today" [title]="cell.tooltip ?? ''">
+                    <span class="cal-day-num cal-day-num--today">{{ cell.day }}</span>
+                    <span class="cal-today-tag">HOJE</span>
+                  </div>
+                } @else {
+                  <div class="cal-cell cal-day-empty">
+                    <span class="cal-day-num cal-day-num--empty">{{ cell.day }}</span>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+
+          <!-- Top 5 Sequências Ativas -->
+          <div class="duo-card leaderboard-card">
+            <div class="leaderboard-header">
+              <h3 class="text-headline-md">🏆 Top 5 Sequências Ativas</h3>
+            </div>
+
+            <div class="leaderboard-list">
+              @for (entry of leaderboard; track entry.handle) {
+                <div
+                  class="leaderboard-row"
+                  [class.is-current-user]="entry.isCurrentUser"
+                >
+                  <div class="leaderboard-identity">
+                    <span
+                      class="rank-badge text-label-sm"
+                      [class.rank-1]="entry.rank === 1"
+                      [class.rank-2]="entry.rank === 2"
+                      [class.rank-3]="entry.rank === 3"
+                    >
+                      {{ entry.rank }}
+                    </span>
+
+                    <div
+                      class="leader-avatar text-label-sm"
+                      [class.is-current-user]="entry.isCurrentUser"
+                      [style.background-color]="entry.avatarBg"
+                      [style.color]="entry.avatarFg"
+                      aria-hidden="true"
+                    >
+                      {{ entry.initials }}
+                    </div>
+
+                    <div class="leader-info">
+                      <div class="leader-handle-row">
+                        <span class="text-label-md leader-handle">{{ entry.handle }}</span>
+                        @if (entry.isCurrentUser) {
+                          <span class="you-pill">VOCÊ</span>
+                        }
+                      </div>
+                      <div class="text-body-sm text-muted leader-dept">
+                        {{ entry.department }}
+                      </div>
+                    </div>
+                  </div>
+
+                  <span class="streak-flame-pill text-label-sm">
+                    🔥 {{ entry.streakDays }}d
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  } @else {
+    <!-- ==================== ABA 2: CONQUISTAS (BADGES) ==================== -->
+    <section
+      id="tab-panel-badges"
+      role="tabpanel"
+      aria-labelledby="tab-btn-badges"
+      class="streak-content"
+    >
+      <div class="badges-filter-bar" role="group" aria-label="Filtrar conquistas">
+        <button
+          type="button"
+          class="badge-filter-btn text-label-sm"
+          [class.is-active]="badgeFilter() === 'all'"
+          (click)="selectBadgeFilter('all')"
+        >
+          Todas as Conquistas ({{ allBadges.length }})
+        </button>
+        <button
+          type="button"
+          class="badge-filter-btn text-label-sm"
+          [class.is-active]="badgeFilter() === 'unlocked'"
+          (click)="selectBadgeFilter('unlocked')"
+        >
+          Desbloqueadas ({{ unlockedCount() }})
+        </button>
+        <button
+          type="button"
+          class="badge-filter-btn text-label-sm"
+          [class.is-active]="badgeFilter() === 'in-progress'"
+          (click)="selectBadgeFilter('in-progress')"
+        >
+          Em Progresso ({{ inProgressCount() }})
+        </button>
+      </div>
+
+      <div class="badges-grid">
+        @for (badge of filteredBadges(); track badge.id) {
+          <article class="duo-card badge-card">
+            <div>
+              <div class="badge-card-top">
+                <div
+                  class="badge-circle"
+                  [style.background-color]="badge.circleBg"
+                  [style.border-color]="badge.circleBorder"
+                >
+                  <span
+                    class="material-symbols-outlined badge-circle-icon"
+                    [style.color]="badge.iconColor"
+                    aria-hidden="true"
+                  >
+                    {{ badge.icon }}
+                  </span>
+                </div>
+
+                <span
+                  class="badge-status-pill text-label-sm"
+                  [class.is-unlocked]="badge.status === 'unlocked'"
+                >
+                  {{ badge.statusLabel }}
+                </span>
+              </div>
+
+              <h3 class="text-headline-sm badge-title">{{ badge.name }}</h3>
+              <p class="text-body-sm text-muted badge-desc">{{ badge.description }}</p>
+            </div>
+
+            <div class="duo-progress-track">
+              <div
+                class="duo-progress-fill"
+                [class.duo-progress-fill-green]="badge.progressTheme === 'green'"
+                [class.duo-progress-fill-blue]="badge.progressTheme === 'blue'"
+                [style.width.%]="progressPercent(badge.current, badge.target)"
+              ></div>
+              <span
+                class="duo-progress-label text-label-sm"
+                [class.is-light]="badge.status === 'unlocked'"
+              >
+                {{ badge.current }} / {{ badge.target }}
+              </span>
+            </div>
+          </article>
+        }
+      </div>
+    </section>
+  }
+</div>

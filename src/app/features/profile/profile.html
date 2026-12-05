@@ -2,12 +2,42 @@
   <app-header [roleLabel]="profile().roleLabel" />
 
   <main class="profile-main">
-    <div class="profile-container">
+    <div class="profile-container" [class.profile-container--wide]="activeSection() === 'streak'">
       <div class="profile-page-header">
-        <h1 class="text-headline-lg profile-title">Perfil Público e Conta</h1>
+        <div>
+          <h1 class="text-headline-lg profile-title">Perfil Público e Conta</h1>
+        </div>
         <span class="role-pill text-label-sm">{{ profile().roleLabel }}</span>
       </div>
 
+      <nav class="profile-subnav" aria-label="Subseções do perfil">
+        <a
+          routerLink="/profile"
+          class="profile-subnav-tab text-label-md"
+          [class.is-active]="activeSection() === 'account'"
+          [attr.aria-current]="activeSection() === 'account' ? 'page' : null"
+        >
+          <span class="material-symbols-outlined subnav-icon" aria-hidden="true">person</span>
+          <span>Conta e Perfil</span>
+        </a>
+
+        <a
+          routerLink="/profile/streak"
+          class="profile-subnav-tab text-label-md"
+          [class.is-active]="activeSection() === 'streak'"
+          [attr.aria-current]="activeSection() === 'streak' ? 'page' : null"
+        >
+          <span class="material-symbols-outlined subnav-icon subnav-icon--fire" aria-hidden="true">
+            local_fire_department
+          </span>
+          <span>Streak e Missões</span>
+          <span class="subnav-streak-pill text-code-sm">12d</span>
+        </a>
+      </nav>
+
+      @if (activeSection() === 'streak') {
+        <app-streak-section />
+      } @else {
       <div class="profile-layout">
         <!-- Coluna Principal (65%) -->
         <div class="profile-primary">
@@ -274,6 +304,7 @@
           </section>
         </aside>
       </div>
+      }
     </div>
   </main>
 
