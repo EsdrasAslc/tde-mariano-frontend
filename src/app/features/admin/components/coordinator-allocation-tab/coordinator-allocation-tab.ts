@@ -180,6 +180,8 @@ export class CoordinatorAllocationTab {
       return;
     }
 
+    const selectedCourseId = Number(this.inviteCourseId());
+
     this.isRegistering.set(true);
     this.adminService
       .registerUser({
@@ -187,6 +189,7 @@ export class CoordinatorAllocationTab {
         email,
         password,
         roleId: ROLE_IDS.COORDENADOR,
+        courseId: selectedCourseId || undefined,
       })
       .pipe(
         takeUntilDestroyed(this.destroyRef),

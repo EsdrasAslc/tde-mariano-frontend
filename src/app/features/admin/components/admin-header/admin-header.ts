@@ -62,7 +62,8 @@ export class AdminHeader {
   ]);
 
   protected onLogout(): void {
-    this.authService.logout();
-    void this.router.navigate(['/login']);
+    this.authService.logout(() => {
+      void this.router.navigate(['/login']);
+    });
   }
 }

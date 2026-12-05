@@ -1,21 +1,26 @@
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { AuthService, AuthUser, ROLE_IDS } from '../../core/auth/auth.service';
 import { Footer } from '../../components/footer/footer';
 import { Header } from '../../components/header/header';
 import { PhotoEditorModal } from './components/photo-editor-modal/photo-editor-modal';
-import {
-  DEFAULT_AVATAR_URL,
-  INITIAL_USER_PROFILE,
-  UserProfileData,
-} from './profile.models';
-
+import { DEFAULT_AVATAR_URL, INITIAL_USER_PROFILE, UserProfileData } from './profile.models';
+import { finalize } from 'rxjs';
+import { ProfileService, UpdateProfilePayload } from './profile.service';
 @Component({
   selector: 'app-profile',
   imports: [Header, Footer, PhotoEditorModal],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
-export class Profile {
+export class Profile implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
+  private readonly profileService = inject(ProfileService);
+  protected readonly isSaving = signal(false);
+  private readonly platformId = inject(PLATFORM_ID);
+  protected readonly currentUserId = signal<number | null>(null);
   private statusTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly profile = signal<UserProfileData>(INITIAL_USER_PROFILE);
@@ -40,6 +45,22 @@ export class Profile {
         clearTimeout(this.statusTimeoutId);
       }
     });
+  }
+
+  ngOnInit(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
+    this.authService
+      .ensureVerifiedUser()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((user) => {
+        if (!user) {
+          return;
+        }
+        this.applyAuthUser(user);
+      });
   }
 
   protected onTextInput(targetSignal: { set(v: string): void }, event: Event): void {
@@ -81,19 +102,47 @@ export class Profile {
       }
     }
 
-    this.profile.update((current) => ({
-      ...current,
-      fullName: name,
-      email,
-    }));
-
-    if (wantsPasswordChange) {
-      this.currentPassword.set('');
-      this.newPassword.set('');
-      this.confirmPassword.set('');
+        const userId = this.currentUserId();
+    if (userId === null || this.isSaving()) {
+      return;
     }
 
-    this.triggerSavedFeedback();
+    const payload: UpdateProfilePayload = {
+      name,
+      email,
+      ...(wantsPasswordChange
+        ? {
+            oldPassword: this.currentPassword(),
+            password: this.newPassword(),
+          }
+        : {}),
+    };
+
+    this.isSaving.set(true);
+    this.profileService
+      .updateProfile(userId, payload)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSaving.set(false)),
+      )
+      .subscribe({
+        next: (updatedUser) => {
+          this.applyAuthUser(updatedUser);
+          if (wantsPasswordChange) {
+            this.currentPassword.set('');
+            this.newPassword.set('');
+            this.confirmPassword.set('');
+          }
+          this.triggerSavedFeedback();
+        },
+        error: () => {
+          this.formError.set(
+            wantsPasswordChange
+              ? 'Não foi possível atualizar. Verifique se a senha atual está correta ou se o e-mail já está em uso.'
+              : 'Não foi possível atualizar o perfil. Verifique se o e-mail já está em uso.',
+          );
+        },
+      });
   }
 
   protected openPhotoModal(): void {
@@ -130,5 +179,24 @@ export class Profile {
       this.saveSuccess.set(false);
       this.statusTimeoutId = null;
     }, 3000);
+  }
+
+  private applyAuthUser(user: AuthUser): void {
+    const roleLabel =
+      user.roleId === ROLE_IDS.COORDENADOR || user.roleName === 'COORDENADOR'
+        ? 'Coordenador'
+        : user.roleId === ROLE_IDS.ADMIN || user.roleName === 'ADMIN'
+          ? 'Administrador'
+          : 'Professor';
+
+    this.currentUserId.set(user.id);
+    this.fullName.set(user.name);
+    this.email.set(user.email);
+    this.profile.update((current) => ({
+      ...current,
+      fullName: user.name,
+      email: user.email,
+      roleLabel,
+    }));
   }
 }

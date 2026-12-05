@@ -59,6 +59,7 @@ export interface RegisterCoordinatorPayload {
   email: string;
   password: string;
   roleId: number;
+  courseId?: number;
 }
 
 export interface UpdateUserPayload {
