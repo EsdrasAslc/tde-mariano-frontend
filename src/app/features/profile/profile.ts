@@ -1,16 +1,20 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Component, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { AuthService, AuthUser, ROLE_IDS } from '../../core/auth/auth.service';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { finalize, map } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { Header } from '../../components/header/header';
+import { AuthService, AuthUser, ROLE_IDS } from '../../core/auth/auth.service';
 import { PhotoEditorModal } from './components/photo-editor-modal/photo-editor-modal';
+import { StreakSection } from './components/streak-section/streak-section';
 import { DEFAULT_AVATAR_URL, INITIAL_USER_PROFILE, UserProfileData } from './profile.models';
-import { finalize } from 'rxjs';
 import { ProfileService, UpdateProfilePayload, UserProfileResponse } from './profile.service';
+
+type ProfileSection = 'account' | 'streak';
 @Component({
   selector: 'app-profile',
-  imports: [Header, Footer, PhotoEditorModal],
+  imports: [Header, Footer, PhotoEditorModal, StreakSection, RouterLink],
   templateUrl: './profile.html',
   styleUrl: './profile.css',
 })
@@ -18,10 +22,18 @@ export class Profile implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
   private readonly profileService = inject(ProfileService);
-  protected readonly isSaving = signal(false);
+  private readonly route = inject(ActivatedRoute);
   private readonly platformId = inject(PLATFORM_ID);
+  protected readonly isSaving = signal(false);
   protected readonly currentUserId = signal<number | null>(null);
   private statusTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+  protected readonly activeSection = toSignal<ProfileSection, ProfileSection>(
+    this.route.data.pipe(map((data) => (data['profileSection'] === 'streak' ? 'streak' : 'account'))),
+    {
+      initialValue: this.route.snapshot.data['profileSection'] === 'streak' ? 'streak' : 'account',
+    },
+  );
 
   protected readonly profile = signal<UserProfileData>(INITIAL_USER_PROFILE);
   protected readonly fullName = signal(INITIAL_USER_PROFILE.fullName);

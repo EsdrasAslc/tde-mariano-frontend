@@ -80,6 +80,18 @@
             <span>Meu Perfil</span>
           </a>
 
+          <a
+            routerLink="/profile/streak"
+            class="profile-menu-item text-label-md"
+            role="menuitem"
+            (click)="closeProfileMenu()"
+          >
+            <span class="material-symbols-outlined menu-item-icon" aria-hidden="true">
+              local_fire_department
+            </span>
+            <span>Streak e Missões</span>
+          </a>
+
           <div class="profile-menu-divider" role="separator"></div>
 
           <button
