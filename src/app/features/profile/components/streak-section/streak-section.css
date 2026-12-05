@@ -13,7 +13,7 @@
   background-color: var(--color-surface-container-lowest);
   border: 1px solid var(--color-outline-variant);
   border-radius: var(--radius-xl);
-  padding: var(--space-md) var(--space-lg) 0;
+  padding: var(--space-md) var(--space-lg);
 }
 
 .streak-subheader-top {
@@ -22,7 +22,6 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--space-sm);
-  margin-bottom: var(--space-md);
 }
 
 .streak-heading {
@@ -671,7 +670,28 @@
   flex-shrink: 0;
 }
 
-/* Badges Tab */
+/* Badges Section */
+.badges-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+  padding-top: var(--space-sm);
+}
+
+.badges-section-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+}
+
+.badges-heading-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
 .badges-filter-bar {
   display: flex;
   flex-wrap: wrap;

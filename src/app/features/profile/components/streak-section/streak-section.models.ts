@@ -1,4 +1,3 @@
-export type StreakSubTab = 'quests' | 'badges';
 export type BadgeFilter = 'all' | 'unlocked' | 'in-progress';
 export type CalendarDayStatus = 'done' | 'frozen' | 'today' | 'empty';
 

@@ -5,7 +5,6 @@ import {
   CALENDAR_MONTHS,
   DAILY_QUESTS,
   LEADERBOARD_ENTRIES,
-  StreakSubTab,
   WEEKLY_QUESTS,
 } from './streak-section.models';
 
@@ -15,7 +14,6 @@ import {
   styleUrl: './streak-section.css',
 })
 export class StreakSection {
-  protected readonly activeSubTab = signal<StreakSubTab>('quests');
   protected readonly badgeFilter = signal<BadgeFilter>('all');
   protected readonly monthIndex = signal(CALENDAR_MONTHS.length - 1);
 
@@ -44,10 +42,6 @@ export class StreakSection {
     }
     return this.allBadges.filter((b) => b.status === filter);
   });
-
-  protected selectSubTab(tab: StreakSubTab): void {
-    this.activeSubTab.set(tab);
-  }
 
   protected selectBadgeFilter(filter: BadgeFilter): void {
     this.badgeFilter.set(filter);

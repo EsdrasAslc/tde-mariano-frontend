@@ -15,48 +15,9 @@
         <span>Semestre 2026.2 Ativo</span>
       </span>
     </div>
-
-    <!-- Sub-Tabs -->
-    <div class="streak-tabs" role="tablist" aria-label="Visualizações de streak e conquistas">
-      <button
-        id="tab-btn-quests"
-        type="button"
-        role="tab"
-        class="streak-tab text-label-md"
-        [class.is-active]="activeSubTab() === 'quests'"
-        [attr.aria-selected]="activeSubTab() === 'quests'"
-        aria-controls="tab-panel-quests"
-        (click)="selectSubTab('quests')"
-      >
-        <span>🔥 Missões e Streak</span>
-      </button>
-
-      <button
-        id="tab-btn-badges"
-        type="button"
-        role="tab"
-        class="streak-tab text-label-md"
-        [class.is-active]="activeSubTab() === 'badges'"
-        [attr.aria-selected]="activeSubTab() === 'badges'"
-        aria-controls="tab-panel-badges"
-        (click)="selectSubTab('badges')"
-      >
-        <span>🏅 Conquistas</span>
-        <span class="tab-counter text-label-sm">
-          {{ unlockedCount() }} / {{ allBadges.length }}
-        </span>
-      </button>
-    </div>
   </div>
 
-  <!-- ==================== ABA 1: MISSÕES E STREAK ==================== -->
-  @if (activeSubTab() === 'quests') {
-    <section
-      id="tab-panel-quests"
-      role="tabpanel"
-      aria-labelledby="tab-btn-quests"
-      class="streak-content"
-    >
+  <section class="streak-content" aria-label="Missões, streak, ranking e conquistas">
       <!-- Banner Superior (3 Cards Táteis) -->
       <div class="hero-stats-grid">
         <!-- Card 1: Sequência Atual -->
@@ -333,90 +294,92 @@
           </div>
         </div>
       </div>
-    </section>
-  } @else {
-    <!-- ==================== ABA 2: CONQUISTAS (BADGES) ==================== -->
-    <section
-      id="tab-panel-badges"
-      role="tabpanel"
-      aria-labelledby="tab-btn-badges"
-      class="streak-content"
-    >
-      <div class="badges-filter-bar" role="group" aria-label="Filtrar conquistas">
-        <button
-          type="button"
-          class="badge-filter-btn text-label-sm"
-          [class.is-active]="badgeFilter() === 'all'"
-          (click)="selectBadgeFilter('all')"
-        >
-          Todas as Conquistas ({{ allBadges.length }})
-        </button>
-        <button
-          type="button"
-          class="badge-filter-btn text-label-sm"
-          [class.is-active]="badgeFilter() === 'unlocked'"
-          (click)="selectBadgeFilter('unlocked')"
-        >
-          Desbloqueadas ({{ unlockedCount() }})
-        </button>
-        <button
-          type="button"
-          class="badge-filter-btn text-label-sm"
-          [class.is-active]="badgeFilter() === 'in-progress'"
-          (click)="selectBadgeFilter('in-progress')"
-        >
-          Em Progresso ({{ inProgressCount() }})
-        </button>
-      </div>
+      <!-- Conquistas (na mesma aba) -->
+      <div class="badges-section" aria-labelledby="badges-section-heading">
+        <div class="badges-section-header">
+          <div class="badges-heading-group">
+            <h3 id="badges-section-heading" class="text-headline-md">🏅 Conquistas</h3>
+            <span class="tab-counter text-label-sm">
+              {{ unlockedCount() }} / {{ allBadges.length }}
+            </span>
+          </div>
 
-      <div class="badges-grid">
-        @for (badge of filteredBadges(); track badge.id) {
-          <article class="duo-card badge-card">
-            <div>
-              <div class="badge-card-top">
-                <div
-                  class="badge-circle"
-                  [style.background-color]="badge.circleBg"
-                  [style.border-color]="badge.circleBorder"
-                >
-                  <span
-                    class="material-symbols-outlined badge-circle-icon"
-                    [style.color]="badge.iconColor"
-                    aria-hidden="true"
+          <div class="badges-filter-bar" role="group" aria-label="Filtrar conquistas">
+            <button
+              type="button"
+              class="badge-filter-btn text-label-sm"
+              [class.is-active]="badgeFilter() === 'all'"
+              (click)="selectBadgeFilter('all')"
+            >
+              Todas ({{ allBadges.length }})
+            </button>
+            <button
+              type="button"
+              class="badge-filter-btn text-label-sm"
+              [class.is-active]="badgeFilter() === 'unlocked'"
+              (click)="selectBadgeFilter('unlocked')"
+            >
+              Desbloqueadas ({{ unlockedCount() }})
+            </button>
+            <button
+              type="button"
+              class="badge-filter-btn text-label-sm"
+              [class.is-active]="badgeFilter() === 'in-progress'"
+              (click)="selectBadgeFilter('in-progress')"
+            >
+              Em Progresso ({{ inProgressCount() }})
+            </button>
+          </div>
+        </div>
+
+        <div class="badges-grid">
+          @for (badge of filteredBadges(); track badge.id) {
+            <article class="duo-card badge-card">
+              <div>
+                <div class="badge-card-top">
+                  <div
+                    class="badge-circle"
+                    [style.background-color]="badge.circleBg"
+                    [style.border-color]="badge.circleBorder"
                   >
-                    {{ badge.icon }}
+                    <span
+                      class="material-symbols-outlined badge-circle-icon"
+                      [style.color]="badge.iconColor"
+                      aria-hidden="true"
+                    >
+                      {{ badge.icon }}
+                    </span>
+                  </div>
+
+                  <span
+                    class="badge-status-pill text-label-sm"
+                    [class.is-unlocked]="badge.status === 'unlocked'"
+                  >
+                    {{ badge.statusLabel }}
                   </span>
                 </div>
 
-                <span
-                  class="badge-status-pill text-label-sm"
-                  [class.is-unlocked]="badge.status === 'unlocked'"
-                >
-                  {{ badge.statusLabel }}
-                </span>
+                <h4 class="text-headline-sm badge-title">{{ badge.name }}</h4>
+                <p class="text-body-sm text-muted badge-desc">{{ badge.description }}</p>
               </div>
 
-              <h3 class="text-headline-sm badge-title">{{ badge.name }}</h3>
-              <p class="text-body-sm text-muted badge-desc">{{ badge.description }}</p>
-            </div>
-
-            <div class="duo-progress-track">
-              <div
-                class="duo-progress-fill"
-                [class.duo-progress-fill-green]="badge.progressTheme === 'green'"
-                [class.duo-progress-fill-blue]="badge.progressTheme === 'blue'"
-                [style.width.%]="progressPercent(badge.current, badge.target)"
-              ></div>
-              <span
-                class="duo-progress-label text-label-sm"
-                [class.is-light]="badge.status === 'unlocked'"
-              >
-                {{ badge.current }} / {{ badge.target }}
-              </span>
-            </div>
-          </article>
-        }
+              <div class="duo-progress-track">
+                <div
+                  class="duo-progress-fill"
+                  [class.duo-progress-fill-green]="badge.progressTheme === 'green'"
+                  [class.duo-progress-fill-blue]="badge.progressTheme === 'blue'"
+                  [style.width.%]="progressPercent(badge.current, badge.target)"
+                ></div>
+                <span
+                  class="duo-progress-label text-label-sm"
+                  [class.is-light]="badge.status === 'unlocked'"
+                >
+                  {{ badge.current }} / {{ badge.target }}
+                </span>
+              </div>
+            </article>
+          }
+        </div>
       </div>
     </section>
-  }
 </div>
