@@ -49,22 +49,51 @@
         <span class="notification-dot" aria-hidden="true"></span>
       </button>
 
-      <a
-        routerLink="/profile"
-        class="profile-trigger"
-        aria-label="Abrir perfil e configurações da conta"
-      >
-        <img
-          ngSrc="images/avatar-coordinator.svg"
-          alt=""
-          width="32"
-          height="32"
-          class="profile-avatar"
-        />
-        <span class="material-symbols-outlined profile-caret" aria-hidden="true">
-          arrow_drop_down
-        </span>
-      </a>
+      <details #profileMenu class="profile-menu">
+        <summary class="profile-trigger" aria-label="Menu do perfil do usuário">
+          <img
+            ngSrc="images/avatar-coordinator.svg"
+            alt=""
+            width="32"
+            height="32"
+            class="profile-avatar"
+          />
+          <span class="material-symbols-outlined profile-caret" aria-hidden="true">
+            arrow_drop_down
+          </span>
+        </summary>
+
+        <div class="profile-dropdown" role="menu">
+          @if (currentUser(); as user) {
+            <div class="profile-dropdown-header">
+              <span class="text-label-md profile-user-name">{{ user.name }}</span>
+              <span class="text-code-sm text-muted profile-user-email">{{ user.email }}</span>
+            </div>
+          }
+
+          <a
+            routerLink="/profile"
+            class="profile-menu-item text-label-md"
+            role="menuitem"
+            (click)="closeProfileMenu()"
+          >
+            <span class="material-symbols-outlined menu-item-icon" aria-hidden="true">person</span>
+            <span>Meu Perfil</span>
+          </a>
+
+          <div class="profile-menu-divider" role="separator"></div>
+
+          <button
+            type="button"
+            class="profile-menu-item profile-menu-item--danger text-label-md"
+            role="menuitem"
+            (click)="onLogout()"
+          >
+            <span class="material-symbols-outlined menu-item-icon" aria-hidden="true">logout</span>
+            <span>Sair</span>
+          </button>
+        </div>
+      </details>
     </div>
   </div>
 
