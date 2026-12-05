@@ -29,7 +29,9 @@ export class Profile implements OnInit {
   private statusTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
   protected readonly activeSection = toSignal<ProfileSection, ProfileSection>(
-    this.route.data.pipe(map((data) => (data['profileSection'] === 'streak' ? 'streak' : 'account'))),
+    this.route.data.pipe(
+      map((data) => (data['profileSection'] === 'streak' ? 'streak' : 'account')),
+    ),
     {
       initialValue: this.route.snapshot.data['profileSection'] === 'streak' ? 'streak' : 'account',
     },
@@ -190,6 +192,7 @@ export class Profile implements OnInit {
         pendingQuestionsCount: data.pendingQuestionsCount,
         memberSince,
       },
+      avatarUrl: data.profilePicture || DEFAULT_AVATAR_URL,
     }));
   }
   protected openPhotoModal(): void {
@@ -201,20 +204,52 @@ export class Profile implements OnInit {
   }
 
   protected onSavePhoto(croppedDataUrl: string): void {
-    this.profile.update((current) => ({
-      ...current,
-      avatarUrl: croppedDataUrl,
-    }));
-    this.isPhotoModalOpen.set(false);
-    this.triggerSavedFeedback();
+    this.formError.set(null);
+    this.profileService
+      .uploadAvatar(croppedDataUrl)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (updatedUser) => {
+          this.profile.update((current) => ({
+            ...current,
+            avatarUrl: updatedUser.profilePicture || DEFAULT_AVATAR_URL,
+          }));
+          this.authService
+            .verifySessionAndLoadUser()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe();
+          this.isPhotoModalOpen.set(false);
+          this.triggerSavedFeedback();
+        },
+        error: () => {
+          this.isPhotoModalOpen.set(false);
+          this.formError.set('Não foi possível salvar a foto de perfil.');
+        },
+      });
   }
 
   protected onRemovePhoto(): void {
-    this.profile.update((current) => ({
-      ...current,
-      avatarUrl: DEFAULT_AVATAR_URL,
-    }));
-    this.isPhotoModalOpen.set(false);
+    this.formError.set(null);
+    this.profileService
+      .removeAvatar()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.profile.update((current) => ({
+            ...current,
+            avatarUrl: DEFAULT_AVATAR_URL,
+          }));
+          this.authService
+            .verifySessionAndLoadUser()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe();
+          this.isPhotoModalOpen.set(false);
+        },
+        error: () => {
+          this.isPhotoModalOpen.set(false);
+          this.formError.set('Não foi possível remover a foto de perfil.');
+        },
+      });
   }
 
   private triggerSavedFeedback(): void {

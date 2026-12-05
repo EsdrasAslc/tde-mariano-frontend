@@ -29,6 +29,7 @@ export interface AuthUser {
   roleId: number;
   roleName: UserRoleName;
   courseIds?: number[];
+  profilePicture?: string | null;
 }
 
 export interface LoginRequest {

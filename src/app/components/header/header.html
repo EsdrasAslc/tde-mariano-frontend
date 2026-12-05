@@ -2,13 +2,13 @@
   <div class="header-top">
     <div class="header-brand">
       <a routerLink="/dashboard" class="header-logo-link" aria-label="AcademiaBank início">
-        <img
-          ngSrc="images/academiabank-emblem.svg"
-          alt="AcademiaBank"
-          width="30"
-          height="30"
-          priority
-        />
+          <img
+            [src]="currentUser()?.profilePicture || 'images/avatar-coordinator.svg'"
+            alt=""
+            width="32"
+            height="32"
+            class="profile-avatar"
+          />
       </a>
 
       <nav class="header-breadcrumb text-code-md" aria-label="Caminho do repositório">
