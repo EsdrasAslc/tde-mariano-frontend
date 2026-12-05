@@ -1,0 +1,174 @@
+<div class="invite-page">
+  <main class="invite-main">
+    <div class="invite-shell">
+      <div class="invite-brand">
+        <img
+          ngSrc="images/academiabank-emblem.svg"
+          alt="AcademiaBank"
+          width="40"
+          height="40"
+          priority
+        />
+        <span class="text-headline-md">AcademiaBank</span>
+      </div>
+
+      <section class="box invite-card" aria-labelledby="invite-page-title">
+        @if (isLoadingInvite()) {
+          <div class="invite-loading" aria-busy="true" aria-label="Validando link de convite">
+            <span class="skeleton skeleton--title"></span>
+            <span class="skeleton skeleton--subtitle"></span>
+            <div class="skeleton-box">
+              <span class="skeleton skeleton--line"></span>
+              <span class="skeleton skeleton--line-short"></span>
+            </div>
+            <span class="skeleton skeleton--input"></span>
+            <span class="skeleton skeleton--input"></span>
+            <span class="skeleton skeleton--input"></span>
+            <span class="skeleton skeleton--btn"></span>
+          </div>
+        } @else if (loadError(); as error) {
+          <div class="invite-state">
+            <div class="state-icon state-icon--error" aria-hidden="true">
+              <span class="material-symbols-outlined">link_off</span>
+            </div>
+            <h1 id="invite-page-title" class="text-headline-md">Convite indisponível</h1>
+            <p class="text-body-md text-muted state-desc">{{ error }}</p>
+            <a routerLink="/login" class="btn btn-default btn-lg">Voltar para o Login</a>
+          </div>
+        } @else if (isCompleted() && inviteDetails(); as details) {
+          <div class="invite-state">
+            <div class="state-icon state-icon--success" aria-hidden="true">
+              <span class="material-symbols-outlined">check_circle</span>
+            </div>
+            <h1 id="invite-page-title" class="text-headline-md">Cadastro concluído!</h1>
+            <p class="text-body-md text-muted state-desc">
+              Sua conta de <strong>Professor</strong> foi criada e vinculada ao curso
+              <strong>{{ details.courseName }}</strong
+              >@if (details.subjectName) { e à disciplina <strong>{{ details.subjectName }}</strong> }.
+            </p>
+            <a routerLink="/login" class="btn btn-primary btn-lg">Entrar na plataforma</a>
+          </div>
+        } @else if (inviteDetails(); as details) {
+          <div class="invite-header">
+            <div class="invite-badges">
+              <span class="badge badge-tertiary badge-pill">Convite Docente</span>
+              <span class="badge badge-neutral badge-pill">Uso único</span>
+            </div>
+            <h1 id="invite-page-title" class="text-headline-md">Aceitar convite de Professor</h1>
+            <p class="text-body-sm text-muted">
+              Preencha seus dados abaixo para criar sua conta e acessar o banco acadêmico.
+            </p>
+          </div>
+
+          <div class="invite-context-box">
+            <div class="context-row">
+              <span class="text-label-sm text-muted">Curso</span>
+              <span class="text-label-md context-val">{{ details.courseName }}</span>
+            </div>
+            @if (details.subjectName) {
+              <div class="context-row">
+                <span class="text-label-sm text-muted">Disciplina pré-alocada</span>
+                <span class="badge badge-success">{{ details.subjectName }}</span>
+              </div>
+            }
+            <div class="context-row">
+              <span class="text-label-sm text-muted">Validade do link</span>
+              <span class="text-code-sm text-muted">{{ formatExpiration(details.expiresAt) }}</span>
+            </div>
+          </div>
+
+          <form class="invite-form" (submit)="onSubmit($event)">
+            <div class="form-group">
+              <label class="form-label" for="invite-name">Nome completo</label>
+              <input
+                id="invite-name"
+                type="text"
+                class="form-input"
+                placeholder="Ex.: Prof. João da Silva"
+                autocomplete="name"
+                required
+                [value]="fullName()"
+                (input)="onTextInput(fullName, $event)"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="invite-email">E-mail institucional</label>
+              <input
+                id="invite-email"
+                type="email"
+                class="form-input"
+                placeholder="professor@unifan.edu.br"
+                autocomplete="email"
+                required
+                [value]="email()"
+                (input)="onTextInput(email, $event)"
+              />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="invite-password">Senha</label>
+              <div class="form-input-wrapper">
+                <input
+                  id="invite-password"
+                  class="form-input form-input--with-icon-end"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  placeholder="Mínimo de 6 caracteres"
+                  autocomplete="new-password"
+                  required
+                  [value]="password()"
+                  (input)="onTextInput(password, $event)"
+                />
+                <button
+                  type="button"
+                  class="btn-icon password-toggle"
+                  aria-label="Alternar visibilidade da senha"
+                  (click)="showPassword.set(!showPassword())"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">
+                    {{ showPassword() ? 'visibility_off' : 'visibility' }}
+                  </span>
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="invite-confirm-password">Confirmar senha</label>
+              <input
+                id="invite-confirm-password"
+                class="form-input"
+                [type]="showPassword() ? 'text' : 'password'"
+                placeholder="Repita sua senha"
+                autocomplete="new-password"
+                required
+                [value]="confirmPassword()"
+                (input)="onTextInput(confirmPassword, $event)"
+              />
+            </div>
+
+            @if (submitError(); as error) {
+              <div class="flash flash-danger text-body-sm" role="alert">
+                {{ error }}
+              </div>
+            }
+
+            <button
+              type="submit"
+              class="btn btn-primary btn-lg btn-block"
+              [disabled]="isSubmitting()"
+            >
+              {{ isSubmitting() ? 'Cadastrando...' : 'Concluir cadastro' }}
+            </button>
+          </form>
+
+          <p class="invite-login-hint text-body-sm text-muted">
+            Já possui conta?
+            <a routerLink="/login" class="link-primary">Entrar agora</a>
+          </p>
+        }
+      </section>
+    </div>
+  </main>
+
+  <app-footer />
+</div>

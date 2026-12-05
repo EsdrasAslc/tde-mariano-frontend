@@ -1,0 +1,204 @@
+:host {
+  display: block;
+  min-height: 100vh;
+}
+
+.invite-page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-surface);
+}
+
+.invite-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-xl) var(--margin);
+}
+
+.invite-shell {
+  width: 100%;
+  max-width: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.invite-brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-sm);
+  color: var(--color-on-surface);
+}
+
+.invite-card {
+  padding: var(--space-lg);
+  border-radius: var(--radius-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.invite-header {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.invite-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+
+.invite-context-box {
+  padding: 12px 14px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-container-low);
+  border: 1px solid var(--color-border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.context-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+}
+
+.context-val {
+  color: var(--color-on-surface);
+  font-weight: 600;
+}
+
+.invite-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-md);
+}
+
+.password-toggle {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.invite-login-hint {
+  text-align: center;
+  padding-top: var(--space-xs);
+}
+
+.invite-state {
+  padding: var(--space-md) 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: var(--space-sm);
+}
+
+.state-icon {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: var(--space-xs);
+}
+
+.state-icon .material-symbols-outlined {
+  font-size: 30px;
+}
+
+.state-icon--error {
+  background-color: var(--color-danger-bg);
+  color: var(--color-danger-fg);
+}
+
+.state-icon--success {
+  background-color: var(--color-success-bg);
+  color: var(--color-success-fg);
+}
+
+.state-desc {
+  max-width: 360px;
+  margin-bottom: var(--space-sm);
+}
+
+/* Skeleton Loader */
+.invite-loading {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.skeleton-box {
+  padding: 12px;
+  border-radius: var(--radius-lg);
+  background-color: var(--color-surface-container-low);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.skeleton {
+  display: block;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-container) 25%,
+    var(--color-surface-container-high) 50%,
+    var(--color-surface-container) 75%
+  );
+  background-size: 200% 100%;
+  animation: invite-skeleton-shimmer 1.3s ease-in-out infinite;
+}
+
+.skeleton--title {
+  width: 65%;
+  height: 24px;
+}
+
+.skeleton--subtitle {
+  width: 90%;
+  height: 16px;
+}
+
+.skeleton--line {
+  width: 80%;
+  height: 16px;
+}
+
+.skeleton--line-short {
+  width: 55%;
+  height: 16px;
+}
+
+.skeleton--input {
+  width: 100%;
+  height: 38px;
+}
+
+.skeleton--btn {
+  width: 100%;
+  height: 40px;
+  margin-top: 4px;
+}
+
+@keyframes invite-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}

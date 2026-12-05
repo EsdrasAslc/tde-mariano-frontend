@@ -1,106 +1,208 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, computed, inject, input, linkedSignal, output, PLATFORM_ID, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  linkedSignal,
+  OnInit,
+  output,
+  PLATFORM_ID,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { finalize, forkJoin, Subscription } from 'rxjs';
 import {
   CoordinatorCourse,
-  CourseProfessor,
+  CoordinatorProfessor,
   CourseSubject,
   FacultyInviteLink,
-  INITIAL_INVITES,
-  INITIAL_PROFESSORS,
-  INITIAL_SUBJECTS,
-  InviteExpiration,
+  formatClassFormatLabel,
+  formatShiftLabel,
+  getInitials,
+  SubjectShift,
 } from '../../coordinator.models';
+import { CoordinatorService } from '../../coordinator.service';
 
 @Component({
   selector: 'app-course-management-tab',
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+  },
   templateUrl: './course-management-tab.html',
   styleUrl: './course-management-tab.css',
 })
-export class CourseManagementTab {
+export class CourseManagementTab implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
+  private readonly coordinatorService = inject(CoordinatorService);
+  private readonly destroyRef = inject(DestroyRef);
 
-  readonly course = input.required<CoordinatorCourse>();
+  private readonly comboboxRef = viewChild<ElementRef<HTMLElement>>('professorCombobox');
+  private courseLoadSub: Subscription | null = null;
+
+  readonly course = input<CoordinatorCourse | null>(null);
+  readonly coursesLoading = input(false);
   readonly notify = output<{
     readonly kind: 'success' | 'info' | 'danger';
     readonly message: string;
   }>();
 
-  protected readonly allSubjects = signal<readonly CourseSubject[]>(INITIAL_SUBJECTS);
-  protected readonly allProfessors = signal<readonly CourseProfessor[]>(INITIAL_PROFESSORS);
-  protected readonly allInvites = signal<readonly FacultyInviteLink[]>(INITIAL_INVITES);
+  protected readonly skeletonRows = [1, 2, 3] as const;
+  protected readonly formatClassFormat = formatClassFormatLabel;
+  protected readonly formatShift = formatShiftLabel;
+  protected readonly getInitials = getInitials;
 
-  protected readonly subjects = computed(() => {
-    const courseId = this.course().id;
-    return this.allSubjects().filter((item) => item.courseId === courseId);
-  });
+  // Remote data signals
+  protected readonly subjects = signal<readonly CourseSubject[]>([]);
+  protected readonly allocatedProfessors = signal<readonly CoordinatorProfessor[]>([]);
+  protected readonly availableProfessors = signal<readonly CoordinatorProfessor[]>([]);
+  protected readonly invites = signal<readonly FacultyInviteLink[]>([]);
 
-  protected readonly professors = computed(() => {
-    const courseId = this.course().id;
-    return this.allProfessors().filter((item) => item.courseId === courseId);
-  });
+  // Loading & busy states
+  protected readonly isLoadingCourseData = signal(false);
+  protected readonly isLoadingAvailableProfessors = signal(true);
+  protected readonly isSubmittingSubject = signal(false);
+  protected readonly isAllocating = signal(false);
+  protected readonly isGeneratingInvite = signal(false);
 
-  protected readonly invites = computed(() => {
-    const courseId = this.course().id;
-    return this.allInvites().filter((item) => item.courseId === courseId);
-  });
+  protected readonly showSkeleton = computed(
+    () => this.coursesLoading() || this.isLoadingCourseData(),
+  );
 
-  // Section 1: Subject creation / edit
+  // Section 1: Subject creation
   protected readonly showSubjectForm = signal(true);
-  protected readonly editingSubjectId = signal<string | null>(null);
-  protected readonly subjectCode = signal('');
   protected readonly subjectName = signal('');
-  protected readonly subjectPeriod = signal('2026.1');
-  protected readonly periodOptions = ['2026.1', '2026.2', '2027.1'] as const;
+  protected readonly subjectWorkload = signal('60');
+  protected readonly subjectShift = signal<SubjectShift>('NOTURNO');
+  protected readonly shiftOptions: readonly { readonly value: SubjectShift; readonly label: string }[] = [
+    { value: 'VESPERTINO', label: 'Vespertino' },
+    { value: 'NOTURNO', label: 'Noturno' },
+  ];
 
-  // Section 2: Allocation bar (auto-resets when switching course)
-  protected readonly selectedProfessorId = linkedSignal<string>(
-    () => this.professors()[0]?.id ?? '',
-  );
-  protected readonly selectedSubjectCode = linkedSignal<string>(
-    () => this.subjects()[0]?.code ?? '',
+  // Section 2: Searchable Professor Select (local filter over general list)
+  protected readonly professorSearchQuery = signal('');
+  protected readonly isProfessorDropdownOpen = signal(false);
+  protected readonly selectedProfessor = signal<CoordinatorProfessor | null>(null);
+
+  protected readonly filteredAvailableProfessors = computed(() => {
+    const query = this.professorSearchQuery().trim().toLowerCase();
+    const list = this.availableProfessors();
+    if (!query) {
+      return list;
+    }
+    return list.filter(
+      (prof) =>
+        prof.name.toLowerCase().includes(query) || prof.email.toLowerCase().includes(query),
+    );
+  });
+
+  protected readonly selectedSubjectId = linkedSignal<number | null>(
+    () => this.subjects()[0]?.id ?? null,
   );
 
-  // Section 3: Invite link generator
-  protected readonly inviteSubjectCode = linkedSignal<string>(
-    () => this.subjects()[0]?.code ?? '',
-  );
-  protected readonly inviteExpiration = signal<InviteExpiration>('7 dias');
-  protected readonly expirationOptions: readonly InviteExpiration[] = [
-    '7 dias',
-    '30 dias',
-    'Uso único',
+  // Section 3: Invite link generator (backend-backed, single-use + expiration)
+  protected readonly inviteSubjectId = linkedSignal<number | null>(() => null);
+  protected readonly inviteExpirationDays = signal<number>(7);
+  protected readonly expirationOptions: readonly { readonly days: number; readonly label: string }[] = [
+    { days: 1, label: '24 horas (1 dia)' },
+    { days: 7, label: '7 dias' },
+    { days: 30, label: '30 dias' },
   ];
   protected readonly generatedInviteUrl = linkedSignal<string>(() => {
-    const firstToken = this.invites()[0]?.token ?? 'tk_98a7bc41f09e';
-    return `https://academiabank.edu.br/invite/${firstToken}`;
+    const firstToken = this.invites()[0]?.token;
+    return firstToken ? this.buildInviteUrl(firstToken) : '';
   });
   protected readonly copied = signal(false);
 
-  protected readonly professorsBySubject = computed(() => {
-    const map = new Map<string, readonly CourseProfessor[]>();
+  protected readonly professorsBySubjectId = computed(() => {
+    const map = new Map<number, readonly CoordinatorProfessor[]>();
     for (const subj of this.subjects()) {
-      const assigned = this.professors().filter((prof) => prof.subjectCodes.includes(subj.code));
-      map.set(subj.code, assigned);
+      const assigned = this.allocatedProfessors().filter((prof) =>
+        prof.subjectIds.includes(subj.id),
+      );
+      map.set(subj.id, assigned);
     }
     return map;
   });
 
-  protected allocatedProfessorsFor(subjectCode: string): readonly CourseProfessor[] {
-    return this.professorsBySubject().get(subjectCode) ?? [];
+  constructor() {
+    effect(() => {
+      const activeCourse = this.course();
+      this.courseLoadSub?.unsubscribe();
+
+      if (!activeCourse || !isPlatformBrowser(this.platformId)) {
+        this.subjects.set([]);
+        this.allocatedProfessors.set([]);
+        this.invites.set([]);
+        this.isLoadingCourseData.set(false);
+        return;
+      }
+
+      this.isLoadingCourseData.set(true);
+      this.courseLoadSub = forkJoin({
+        subjects: this.coordinatorService.getCourseSubjects(activeCourse.id),
+        professors: this.coordinatorService.getAllocatedProfessors(activeCourse.id),
+        invites: this.coordinatorService.getCourseInvites(activeCourse.id),
+      })
+        .pipe(finalize(() => this.isLoadingCourseData.set(false)))
+        .subscribe({
+          next: ({ subjects, professors, invites }) => {
+            this.subjects.set(subjects);
+            this.allocatedProfessors.set(professors);
+            this.invites.set(invites);
+          },
+          error: () => {
+            this.subjects.set([]);
+            this.allocatedProfessors.set([]);
+            this.invites.set([]);
+            this.notify.emit({
+              kind: 'danger',
+              message: 'Não foi possível carregar disciplinas, professores e convites deste curso.',
+            });
+          },
+        });
+    });
+
+    this.destroyRef.onDestroy(() => {
+      this.courseLoadSub?.unsubscribe();
+    });
+  }
+
+  ngOnInit(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      this.isLoadingAvailableProfessors.set(false);
+      return;
+    }
+
+    this.coordinatorService
+      .getAvailableProfessors()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoadingAvailableProfessors.set(false)),
+      )
+      .subscribe({
+        next: (professors) => {
+          this.availableProfessors.set(professors);
+        },
+        error: () => {
+          this.notify.emit({
+            kind: 'danger',
+            message: 'Não foi possível carregar a lista de professores disponíveis.',
+          });
+        },
+      });
+  }
+
+  protected allocatedProfessorsFor(subjectId: number): readonly CoordinatorProfessor[] {
+    return this.professorsBySubjectId().get(subjectId) ?? [];
   }
 
   protected toggleSubjectForm(): void {
     this.showSubjectForm.update((open) => !open);
-    if (!this.showSubjectForm()) {
-      this.editingSubjectId.set(null);
-    }
-  }
-
-  protected onSubjectCodeInput(event: Event): void {
-    const target = event.target;
-    if (target instanceof HTMLInputElement) {
-      this.subjectCode.set(target.value);
-    }
   }
 
   protected onSubjectNameInput(event: Event): void {
@@ -110,199 +212,378 @@ export class CourseManagementTab {
     }
   }
 
-  protected onSubjectPeriodChange(event: Event): void {
+  protected onSubjectWorkloadInput(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement) {
+      this.subjectWorkload.set(target.value);
+    }
+  }
+
+  protected onSubjectShiftChange(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLSelectElement) {
-      this.subjectPeriod.set(target.value);
+      this.subjectShift.set(target.value as SubjectShift);
     }
   }
 
   protected onSaveSubject(): void {
-    const code = this.subjectCode().trim().toUpperCase();
+    const activeCourse = this.course();
+    if (!activeCourse) {
+      this.notify.emit({ kind: 'danger', message: 'Selecione um curso antes de adicionar disciplinas.' });
+      return;
+    }
+
     const name = this.subjectName().trim();
-    const period = this.subjectPeriod();
-
-    if (!code || !name) {
+    const workload = Number(this.subjectWorkload());
+    if (!name || !Number.isFinite(workload) || workload <= 0) {
       this.notify.emit({
         kind: 'danger',
-        message: 'Informe o código e o nome da disciplina.',
+        message: 'Informe o nome da disciplina e uma carga horária válida.',
       });
       return;
     }
 
-    const editId = this.editingSubjectId();
-    if (editId) {
-      const previous = this.allSubjects().find((item) => item.id === editId);
-      this.allSubjects.update((list) =>
-        list.map((item) => (item.id === editId ? { ...item, code, name, period } : item)),
-      );
-      if (previous && previous.code !== code) {
-        this.allProfessors.update((profs) =>
-          profs.map((prof) =>
-            prof.courseId === this.course().id
-              ? {
-                  ...prof,
-                  subjectCodes: prof.subjectCodes.map((c) => (c === previous.code ? code : c)),
-                }
-              : prof,
-          ),
-        );
-      }
-      this.editingSubjectId.set(null);
-      this.subjectCode.set('');
-      this.subjectName.set('');
-      this.notify.emit({ kind: 'success', message: `Disciplina ${code} atualizada.` });
-      return;
-    }
-
-    if (this.subjects().some((item) => item.code === code)) {
-      this.notify.emit({
-        kind: 'danger',
-        message: `Já existe uma disciplina com o código ${code} neste curso.`,
+    this.isSubmittingSubject.set(true);
+    this.coordinatorService
+      .addSubjectToCourse(activeCourse.id, {
+        name,
+        workload: Math.round(workload),
+        shift: this.subjectShift(),
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isSubmittingSubject.set(false)),
+      )
+      .subscribe({
+        next: (created) => {
+          this.subjects.update((list) =>
+            list.some((item) => item.id === created.id)
+              ? list.map((item) => (item.id === created.id ? created : item))
+              : [...list, created].sort((a, b) => a.name.localeCompare(b.name)),
+          );
+          this.subjectName.set('');
+          this.subjectWorkload.set('60');
+          this.notify.emit({
+            kind: 'success',
+            message: `Disciplina "${created.name}" vinculada ao curso.`,
+          });
+        },
+        error: () => {
+          this.notify.emit({
+            kind: 'danger',
+            message: 'Erro ao cadastrar ou vincular a disciplina ao curso.',
+          });
+        },
       });
-      return;
-    }
-
-    const created: CourseSubject = {
-      id: `subj-${Date.now()}`,
-      courseId: this.course().id,
-      code,
-      name,
-      period,
-    };
-    this.allSubjects.update((list) => [created, ...list]);
-    this.subjectCode.set('');
-    this.subjectName.set('');
-    this.notify.emit({ kind: 'success', message: `Disciplina ${code} adicionada ao curso.` });
-  }
-
-  protected onEditSubject(subject: CourseSubject): void {
-    this.showSubjectForm.set(true);
-    this.editingSubjectId.set(subject.id);
-    this.subjectCode.set(subject.code);
-    this.subjectName.set(subject.name);
-    this.subjectPeriod.set(subject.period);
   }
 
   protected onDeleteSubject(subject: CourseSubject): void {
-    this.allSubjects.update((list) => list.filter((item) => item.id !== subject.id));
-    this.allProfessors.update((profs) =>
-      profs.map((prof) =>
-        prof.courseId === this.course().id
-          ? { ...prof, subjectCodes: prof.subjectCodes.filter((code) => code !== subject.code) }
-          : prof,
-      ),
-    );
-    this.notify.emit({ kind: 'info', message: `Disciplina ${subject.code} removida.` });
+    const activeCourse = this.course();
+    if (!activeCourse) {
+      return;
+    }
+
+    this.coordinatorService
+      .removeSubjectFromCourse(activeCourse.id, subject.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.subjects.update((list) => list.filter((item) => item.id !== subject.id));
+          this.allocatedProfessors.update((profs) =>
+            profs.map((prof) => {
+              const nextIndices = prof.subjectIds
+                .map((id, idx) => (id !== subject.id ? idx : -1))
+                .filter((idx) => idx >= 0);
+              return {
+                ...prof,
+                subjectIds: nextIndices.map((idx) => prof.subjectIds[idx]),
+                subjectNames: nextIndices.map((idx) => prof.subjectNames[idx]),
+              };
+            }),
+          );
+          this.notify.emit({
+            kind: 'info',
+            message: `Disciplina "${subject.name}" removida do curso.`,
+          });
+        },
+        error: () => {
+          this.notify.emit({
+            kind: 'danger',
+            message: 'Não foi possível remover a disciplina do curso.',
+          });
+        },
+      });
   }
 
-  protected onSelectProfessor(event: Event): void {
+  // Searchable Professor Combobox handlers
+  protected onProfessorSearchInput(event: Event): void {
     const target = event.target;
-    if (target instanceof HTMLSelectElement) {
-      this.selectedProfessorId.set(target.value);
+    if (target instanceof HTMLInputElement) {
+      this.professorSearchQuery.set(target.value);
+      this.selectedProfessor.set(null);
+      this.isProfessorDropdownOpen.set(true);
+    }
+  }
+
+  protected onProfessorInputFocus(): void {
+    this.isProfessorDropdownOpen.set(true);
+  }
+
+  protected onProfessorSearchKeydown(event: KeyboardEvent): void {
+    if (event.key === 'Escape') {
+      this.isProfessorDropdownOpen.set(false);
+      return;
+    }
+    if (event.key === 'Enter') {
+      const first = this.filteredAvailableProfessors()[0];
+      if (first) {
+        event.preventDefault();
+        this.selectProfessor(first);
+      }
+    }
+  }
+
+  protected selectProfessor(prof: CoordinatorProfessor): void {
+    this.selectedProfessor.set(prof);
+    this.professorSearchQuery.set(`${prof.name} (${prof.email})`);
+    this.isProfessorDropdownOpen.set(false);
+  }
+
+  protected clearProfessorSelection(): void {
+    this.selectedProfessor.set(null);
+    this.professorSearchQuery.set('');
+    this.isProfessorDropdownOpen.set(true);
+  }
+
+  protected onDocumentClick(event: MouseEvent): void {
+    const hostEl = this.comboboxRef()?.nativeElement;
+    if (hostEl && event.target instanceof Node && !hostEl.contains(event.target)) {
+      this.isProfessorDropdownOpen.set(false);
     }
   }
 
   protected onSelectSubjectAssign(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLSelectElement) {
-      this.selectedSubjectCode.set(target.value);
+      const parsed = Number(target.value);
+      this.selectedSubjectId.set(Number.isFinite(parsed) && parsed > 0 ? parsed : null);
     }
   }
 
   protected onAssignSubject(): void {
-    const profId = this.selectedProfessorId();
-    const code = this.selectedSubjectCode();
-    if (!profId || !code) {
-      return;
-    }
+    const activeCourse = this.course();
+    const prof = this.selectedProfessor();
+    const subjectId = this.selectedSubjectId();
 
-    const prof = this.professors().find((item) => item.id === profId);
-    if (!prof) {
+    if (!activeCourse) {
       return;
     }
-    if (prof.subjectCodes.includes(code)) {
+    if (!prof) {
       this.notify.emit({
-        kind: 'info',
-        message: `${prof.name} já está alocado(a) em ${code}.`,
+        kind: 'danger',
+        message: 'Busque e selecione um professor na lista antes de alocar.',
+      });
+      return;
+    }
+    if (subjectId == null) {
+      this.notify.emit({
+        kind: 'danger',
+        message: 'Selecione uma disciplina do curso para alocar o professor.',
       });
       return;
     }
 
-    this.allProfessors.update((list) =>
-      list.map((item) =>
-        item.id === profId ? { ...item, subjectCodes: [...item.subjectCodes, code] } : item,
-      ),
-    );
-    this.notify.emit({
-      kind: 'success',
-      message: `${prof.name} alocado(a) em ${code}.`,
-    });
+    this.isAllocating.set(true);
+    this.coordinatorService
+      .allocateProfessorToSubject(activeCourse.id, prof.id, subjectId)
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isAllocating.set(false)),
+      )
+      .subscribe({
+        next: (updatedProf) => {
+          this.allocatedProfessors.update((list) =>
+            list.some((item) => item.id === updatedProf.id)
+              ? list.map((item) => (item.id === updatedProf.id ? updatedProf : item))
+              : [...list, updatedProf].sort((a, b) => a.name.localeCompare(b.name)),
+          );
+          this.notify.emit({
+            kind: 'success',
+            message: `${updatedProf.name} alocado(a) com sucesso.`,
+          });
+        },
+        error: () => {
+          this.notify.emit({
+            kind: 'danger',
+            message: 'Não foi possível alocar o professor à disciplina.',
+          });
+        },
+      });
   }
 
-  protected onUnassignSubject(profId: string, code: string): void {
-    this.allProfessors.update((list) =>
-      list.map((item) =>
-        item.id === profId
-          ? { ...item, subjectCodes: item.subjectCodes.filter((c) => c !== code) }
-          : item,
-      ),
-    );
+  protected onUnassignSubject(prof: CoordinatorProfessor, subjectId: number): void {
+    const activeCourse = this.course();
+    if (!activeCourse) {
+      return;
+    }
+
+    this.coordinatorService
+      .unallocateProfessorFromSubject(activeCourse.id, prof.id, subjectId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.allocatedProfessors.update((list) =>
+            list.map((item) => {
+              if (item.id !== prof.id) {
+                return item;
+              }
+              const keptIndices = item.subjectIds
+                .map((id, idx) => (id !== subjectId ? idx : -1))
+                .filter((idx) => idx >= 0);
+              return {
+                ...item,
+                subjectIds: keptIndices.map((idx) => item.subjectIds[idx]),
+                subjectNames: keptIndices.map((idx) => item.subjectNames[idx]),
+              };
+            }),
+          );
+          this.notify.emit({ kind: 'info', message: `Disciplina desalocada de ${prof.name}.` });
+        },
+        error: () => {
+          this.notify.emit({ kind: 'danger', message: 'Erro ao desalocar disciplina.' });
+        },
+      });
   }
 
+  protected onRemoveProfessor(prof: CoordinatorProfessor): void {
+    const activeCourse = this.course();
+    if (!activeCourse) {
+      return;
+    }
+
+    this.coordinatorService
+      .removeProfessorFromCourse(activeCourse.id, prof.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.allocatedProfessors.update((list) => list.filter((item) => item.id !== prof.id));
+          this.notify.emit({ kind: 'info', message: `${prof.name} removido(a) do curso.` });
+        },
+        error: () => {
+          this.notify.emit({ kind: 'danger', message: 'Erro ao remover professor do curso.' });
+        },
+      });
+  }
+
+  // Section 3: Invite link helpers
   protected onInviteSubjectChange(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLSelectElement) {
-      this.inviteSubjectCode.set(target.value);
+      const parsed = Number(target.value);
+      this.inviteSubjectId.set(Number.isFinite(parsed) && parsed > 0 ? parsed : null);
     }
   }
 
   protected onInviteExpirationChange(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLSelectElement) {
-      this.inviteExpiration.set(target.value as InviteExpiration);
+      const parsed = Number(target.value);
+      if (Number.isFinite(parsed) && parsed > 0) {
+        this.inviteExpirationDays.set(parsed);
+      }
     }
   }
 
   protected onGenerateInvite(): void {
-    const subjectCode = this.inviteSubjectCode();
-    const expiration = this.inviteExpiration();
-    const token = 'tk_' + Math.random().toString(16).slice(2, 14).padEnd(12, '0');
-    const url = `https://academiabank.edu.br/invite/${token}`;
+    const activeCourse = this.course();
+    if (!activeCourse) {
+      this.notify.emit({
+        kind: 'danger',
+        message: 'Selecione um curso antes de gerar um link de convite.',
+      });
+      return;
+    }
 
-    this.generatedInviteUrl.set(url);
-    this.copied.set(false);
-
-    const created: FacultyInviteLink = {
-      id: `inv-${Date.now()}`,
-      courseId: this.course().id,
-      token,
-      subjectCode,
-      expiration,
-      createdAt: 'Agora',
-    };
-    this.allInvites.update((list) => [created, ...list]);
-    this.notify.emit({
-      kind: 'success',
-      message: `Link de convite gerado para ${subjectCode} (${expiration}).`,
-    });
+    this.isGeneratingInvite.set(true);
+    this.coordinatorService
+      .createCourseInvite(activeCourse.id, {
+        subjectId: this.inviteSubjectId(),
+        expirationDays: this.inviteExpirationDays(),
+      })
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isGeneratingInvite.set(false)),
+      )
+      .subscribe({
+        next: (created) => {
+          this.invites.update((list) => [created, ...list]);
+          this.generatedInviteUrl.set(this.buildInviteUrl(created.token));
+          this.copied.set(false);
+          const subjectLabel = created.subjectName ?? 'apenas curso';
+          this.notify.emit({
+            kind: 'success',
+            message: `Link de convite único gerado (${subjectLabel}).`,
+          });
+        },
+        error: () => {
+          this.notify.emit({
+            kind: 'danger',
+            message: 'Não foi possível gerar o link de convite.',
+          });
+        },
+      });
   }
 
   protected onCopyInvite(): void {
+    const url = this.generatedInviteUrl();
+    if (!url) {
+      return;
+    }
     if (isPlatformBrowser(this.platformId) && navigator.clipboard) {
-      void navigator.clipboard.writeText(this.generatedInviteUrl());
+      void navigator.clipboard.writeText(url);
     }
     this.copied.set(true);
     setTimeout(() => this.copied.set(false), 1800);
   }
 
-  protected onRevokeInvite(inviteId: string): void {
-    this.allInvites.update((list) => list.filter((item) => item.id !== inviteId));
-    this.notify.emit({ kind: 'info', message: 'Link de convite revogado.' });
+  protected onRevokeInvite(inviteId: number): void {
+    const activeCourse = this.course();
+    if (!activeCourse) {
+      return;
+    }
+
+    this.coordinatorService
+      .revokeCourseInvite(activeCourse.id, inviteId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.invites.update((list) => list.filter((item) => item.id !== inviteId));
+          this.notify.emit({ kind: 'info', message: 'Link de convite revogado.' });
+        },
+        error: () => {
+          this.notify.emit({ kind: 'danger', message: 'Erro ao revogar o link de convite.' });
+        },
+      });
   }
 
-  protected onRemoveProfessor(prof: CourseProfessor): void {
-    this.allProfessors.update((list) => list.filter((item) => item.id !== prof.id));
-    this.notify.emit({ kind: 'info', message: `${prof.name} removido(a) do curso.` });
+  protected formatInviteDate(iso: string): string {
+    try {
+      return new Intl.DateTimeFormat('pt-BR', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      }).format(new Date(iso));
+    } catch {
+      return iso;
+    }
+  }
+
+  private buildInviteUrl(token: string): string {
+    if (isPlatformBrowser(this.platformId)) {
+      return `${window.location.origin}/invite/${token}`;
+    }
+    return `/invite/${token}`;
   }
 }

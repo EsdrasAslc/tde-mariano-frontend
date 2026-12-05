@@ -8,6 +8,11 @@ export const routes: Routes = [
     loadComponent: () => import('./features/auth/login/login').then((m) => m.Login),
   },
   {
+    path: 'invite/:token',
+    title: 'Convite Docente - AcademiaBank',
+    loadComponent: () => import('./features/auth/invite/invite').then((m) => m.Invite),
+  },
+  {
     path: 'admin',
     canActivate: [adminGuard],
     children: [

@@ -4,47 +4,74 @@
   <main class="coordinator-main">
     <div class="coordinator-container">
       <section class="coordinator-bar" aria-label="Seleção de curso do coordenador">
-        <div class="course-context-info">
-          <div class="course-context-badges">
-            <span class="badge badge-tertiary badge-pill">Painel do Coordenador</span>
-            <span class="text-code-sm course-code-badge">{{ selectedCourse().code }}</span>
-            <span class="text-body-sm text-muted">
-              Semestre {{ selectedCourse().term }} • {{ selectedCourse().shiftsLabel }}
-            </span>
+        @if (isLoadingCourses()) {
+          <div class="course-context-info" aria-busy="true" aria-label="Carregando cursos do coordenador">
+            <div class="course-context-badges">
+              <span class="badge badge-tertiary badge-pill">Painel do Coordenador</span>
+              <span class="skeleton-bar skeleton-bar--badge"></span>
+              <span class="skeleton-bar skeleton-bar--meta"></span>
+            </div>
+            <span class="skeleton-bar skeleton-bar--subtitle"></span>
           </div>
-          <p class="text-body-sm text-muted">
-            Atuando em <strong class="course-name-strong">{{ selectedCourse().name }}</strong>
-          </p>
-        </div>
 
-        <div class="course-switcher">
-          <label for="coordinator-course-select" class="text-label-sm switcher-label">
-            <span class="material-symbols-outlined switcher-icon" aria-hidden="true">school</span>
-            <span>Curso em atuação</span>
-          </label>
-
-          <div class="switcher-select-wrap">
-            <select
-              id="coordinator-course-select"
-              class="form-input switcher-select text-label-md"
-              [value]="selectedCourseId()"
-              (change)="onCourseChange($event)"
-            >
-              @for (course of courses; track course.id) {
-                <option [value]="course.id" [selected]="course.id === selectedCourseId()">
-                  {{ course.code }} — {{ course.name }}
-                </option>
+          <div class="course-switcher">
+            <span class="skeleton-bar skeleton-bar--select"></span>
+            <span class="skeleton-bar skeleton-bar--pill"></span>
+          </div>
+        } @else {
+          <div class="course-context-info">
+            <div class="course-context-badges">
+              <span class="badge badge-tertiary badge-pill">Painel do Coordenador</span>
+              @if (selectedCourse(); as course) {
+                <span class="text-code-sm course-code-badge">#{{ course.id }}</span>
+                <span class="text-body-sm text-muted">
+                  Modalidade: {{ formatClassFormat(course.classFormat) }}
+                </span>
               }
-            </select>
-            <span class="material-symbols-outlined select-chevron" aria-hidden="true">
-              unfold_more
-            </span>
+            </div>
+            @if (selectedCourse(); as course) {
+              <p class="text-body-sm text-muted">
+                Atuando em <strong class="course-name-strong">{{ course.name }}</strong>
+              </p>
+            } @else {
+              <p class="text-body-sm text-muted">Nenhum curso alocado encontrado para sua conta.</p>
+            }
           </div>
 
-          <span class="counter-pill" title="Quantidade de cursos em que você está alocado">
-            {{ courses.length }} cursos
-          </span>
-        </div>
+          <div class="course-switcher">
+            <label for="coordinator-course-select" class="text-label-sm switcher-label">
+              <span class="material-symbols-outlined switcher-icon" aria-hidden="true">school</span>
+              <span>Curso em atuação</span>
+            </label>
+
+            <div class="switcher-select-wrap">
+              <select
+                id="coordinator-course-select"
+                class="form-input switcher-select text-label-md"
+                [value]="selectedCourseId() ?? ''"
+                [disabled]="courses().length === 0"
+                (change)="onCourseChange($event)"
+              >
+                @if (courses().length === 0) {
+                  <option value="">Nenhum curso alocado</option>
+                } @else {
+                  @for (course of courses(); track course.id) {
+                    <option [value]="course.id" [selected]="course.id === selectedCourseId()">
+                      {{ course.name }} ({{ formatClassFormat(course.classFormat) }})
+                    </option>
+                  }
+                }
+              </select>
+              <span class="material-symbols-outlined select-chevron" aria-hidden="true">
+                unfold_more
+              </span>
+            </div>
+
+            <span class="counter-pill" title="Quantidade de cursos em que você está alocado">
+              {{ courses().length }} {{ courses().length === 1 ? 'curso' : 'cursos' }}
+            </span>
+          </div>
+        }
       </section>
 
       @switch (activeTab()) {
@@ -58,7 +85,11 @@
           />
         }
         @case ('course-settings') {
-          <app-course-management-tab [course]="selectedCourse()" (notify)="onNotify($event)" />
+          <app-course-management-tab
+            [course]="selectedCourse()"
+            [coursesLoading]="isLoadingCourses()"
+            (notify)="onNotify($event)"
+          />
         }
       }
     </div>

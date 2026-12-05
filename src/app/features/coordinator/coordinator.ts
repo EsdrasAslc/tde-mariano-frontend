@@ -1,17 +1,19 @@
-import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, computed, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed, toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
-import { map } from 'rxjs';
+import { finalize, map } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { Header } from '../../components/header/header';
 import { AnnouncementsDeadlinesTab } from './components/announcements-deadlines-tab/announcements-deadlines-tab';
 import { CourseManagementTab } from './components/course-management-tab/course-management-tab';
 import { ExamReviewTab } from './components/exam-review-tab/exam-review-tab';
 import {
-  COORDINATOR_COURSES,
   CoordinatorCourse,
   CoordinatorTabId,
+  formatClassFormatLabel,
 } from './coordinator.models';
+import { CoordinatorService } from './coordinator.service';
 
 interface ToastFeedback {
   readonly kind: 'success' | 'info' | 'danger';
@@ -36,8 +38,10 @@ const VALID_TABS: readonly CoordinatorTabId[] = [
   templateUrl: './coordinator.html',
   styleUrl: './coordinator.css',
 })
-export class Coordinator {
+export class Coordinator implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly coordinatorService = inject(CoordinatorService);
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private toastTimeoutId: ReturnType<typeof setTimeout> | null = null;
 
@@ -51,15 +55,21 @@ export class Coordinator {
     return candidate && VALID_TABS.includes(candidate) ? candidate : 'exams-review';
   });
 
-  protected readonly courses = COORDINATOR_COURSES;
-  protected readonly selectedCourseId = signal(COORDINATOR_COURSES[0].id);
+  protected readonly courses = signal<readonly CoordinatorCourse[]>([]);
+  protected readonly isLoadingCourses = signal(true);
+  protected readonly selectedCourseId = signal<number | null>(null);
 
-  protected readonly selectedCourse = computed<CoordinatorCourse>(() => {
+  protected readonly selectedCourse = computed<CoordinatorCourse | null>(() => {
+    const list = this.courses();
+    if (list.length === 0) {
+      return null;
+    }
     const id = this.selectedCourseId();
-    return this.courses.find((course) => course.id === id) ?? this.courses[0];
+    return list.find((course) => course.id === id) ?? list[0];
   });
 
   protected readonly toast = signal<ToastFeedback | null>(null);
+  protected readonly formatClassFormat = formatClassFormatLabel;
 
   constructor() {
     this.destroyRef.onDestroy(() => {
@@ -69,15 +79,47 @@ export class Coordinator {
     });
   }
 
+  ngOnInit(): void {
+    if (!isPlatformBrowser(this.platformId)) {
+      this.isLoadingCourses.set(false);
+      return;
+    }
+
+    this.coordinatorService
+      .getAllocatedCourses()
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isLoadingCourses.set(false)),
+      )
+      .subscribe({
+        next: (list) => {
+          this.courses.set(list);
+          if (list.length > 0) {
+            this.selectedCourseId.set(list[0].id);
+          }
+        },
+        error: () => {
+          this.onNotify({
+            kind: 'danger',
+            message: 'Não foi possível carregar os cursos alocados ao coordenador.',
+          });
+        },
+      });
+  }
+
   protected onCourseChange(event: Event): void {
     const target = event.target;
     if (target instanceof HTMLSelectElement) {
-      this.selectedCourseId.set(target.value);
-      const next = this.courses.find((course) => course.id === target.value);
+      const nextId = Number(target.value);
+      if (Number.isNaN(nextId)) {
+        return;
+      }
+      this.selectedCourseId.set(nextId);
+      const next = this.courses().find((course) => course.id === nextId);
       if (next) {
         this.onNotify({
           kind: 'info',
-          message: `Contexto alterado para ${next.code} — ${next.name}.`,
+          message: `Contexto alterado para ${next.name}.`,
         });
       }
     }

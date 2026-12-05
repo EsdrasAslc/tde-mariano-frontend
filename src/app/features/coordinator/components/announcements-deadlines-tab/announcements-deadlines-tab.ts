@@ -7,8 +7,6 @@ import {
   AssessmentDeadline,
   CoordinatorCourse,
   DeadlineShiftScope,
-  INITIAL_ANNOUNCEMENTS_LOG,
-  INITIAL_DEADLINES,
   RecipientScope,
 } from '../../coordinator.models';
 
@@ -21,47 +19,36 @@ export class AnnouncementsDeadlinesTab {
   private readonly sanitizer = inject(DomSanitizer);
   private readonly platformId = inject(PLATFORM_ID);
 
-  readonly course = input.required<CoordinatorCourse>();
-  readonly notify = output<{ readonly kind: 'success' | 'info' | 'danger'; readonly message: string }>();
+  readonly course = input<CoordinatorCourse | null>(null);
+  readonly notify = output<{
+    readonly kind: 'success' | 'info' | 'danger';
+    readonly message: string;
+  }>();
 
   protected readonly recipientScope = signal<RecipientScope>('all');
-  protected readonly recipientTokens = signal<readonly string[]>(['@prof_silva', '@prof_santos']);
+  protected readonly recipientTokens = signal<readonly string[]>([]);
   protected readonly tokenDraft = signal('');
-  protected readonly subject = signal('[Coordenação] Prazo final para envio das provas da N1');
-  protected readonly body = signal(
-    [
-      'Prezados docentes,',
-      '',
-      'Lembramos que o prazo final para submissão das avaliações da **N1 (2026.2)** no repositório oficial encerra-se no dia `25/10/2026 às 23:59`.',
-      '',
-      'Por favor, verifiquem:',
-      '- Formatação LaTeX e legibilidade das figuras',
-      '- Gabarito comentado anexado ao pacote da prova',
-      '- Distribuição de pesos conforme plano de ensino',
-      '',
-      'Atenciosamente,',
-      'Coordenação de Curso',
-    ].join('\n'),
-  );
+  protected readonly subject = signal('');
+  protected readonly body = signal('');
   protected readonly editorTab = signal<'write' | 'preview'>('write');
 
-  protected readonly sentLog = signal<readonly AnnouncementLogEntry[]>(INITIAL_ANNOUNCEMENTS_LOG);
-  protected readonly deadlines = signal<readonly AssessmentDeadline[]>(INITIAL_DEADLINES);
+  protected readonly sentLog = signal<readonly AnnouncementLogEntry[]>([]);
+  protected readonly deadlines = signal<readonly AssessmentDeadline[]>([]);
 
   protected readonly courseSentLog = computed(() => {
-    const courseId = this.course().id;
+    const courseId = this.course()?.id ?? -1;
     return this.sentLog().filter((item) => item.courseId === courseId);
   });
 
   protected readonly courseDeadlines = computed(() => {
-    const courseId = this.course().id;
+    const courseId = this.course()?.id ?? -1;
     return this.deadlines().filter((item) => item.courseId === courseId);
   });
 
   protected readonly editingDeadlineId = signal<string | null>(null);
-  protected readonly deadlineLabel = signal('Avaliação N1 - 2026.2');
+  protected readonly deadlineLabel = signal('');
   protected readonly deadlineScope = signal<DeadlineShiftScope>('Todos os Turnos');
-  protected readonly deadlineDateTime = signal('25/10/2026 23:59');
+  protected readonly deadlineDateTime = signal('');
 
   protected readonly shiftOptions: readonly DeadlineShiftScope[] = [
     'Todos os Turnos',
@@ -145,7 +132,7 @@ export class AnnouncementsDeadlinesTab {
 
     const entry: AnnouncementLogEntry = {
       id: `ann-${Date.now()}`,
-      courseId: this.course().id,
+      courseId: this.course()?.id ?? -1,
       subject: subjectText,
       audienceLabel,
       isSpecific,
@@ -154,9 +141,11 @@ export class AnnouncementsDeadlinesTab {
     };
 
     this.sentLog.update((list) => [entry, ...list]);
+    this.subject.set('');
+    this.body.set('');
     this.notify.emit({
       kind: 'success',
-      message: `Comunicado enviado para ${audienceLabel.toLowerCase()}.`,
+      message: `Comunicado registrado para ${audienceLabel.toLowerCase()}.`,
     });
   }
 
@@ -198,13 +187,15 @@ export class AnnouncementsDeadlinesTab {
         list.map((item) => (item.id === editId ? { ...item, label, scope, dateTime } : item)),
       );
       this.editingDeadlineId.set(null);
+      this.deadlineLabel.set('');
+      this.deadlineDateTime.set('');
       this.notify.emit({ kind: 'success', message: `Prazo "${label}" atualizado.` });
       return;
     }
 
     const created: AssessmentDeadline = {
       id: `dl-${Date.now()}`,
-      courseId: this.course().id,
+      courseId: this.course()?.id ?? -1,
       label,
       scope,
       dateTime,
@@ -212,6 +203,8 @@ export class AnnouncementsDeadlinesTab {
       urgency: 'urgent',
     };
     this.deadlines.update((list) => [created, ...list]);
+    this.deadlineLabel.set('');
+    this.deadlineDateTime.set('');
     this.notify.emit({ kind: 'success', message: `Prazo "${label}" definido com sucesso.` });
   }
 
@@ -224,6 +217,8 @@ export class AnnouncementsDeadlinesTab {
 
   protected onCancelEditDeadline(): void {
     this.editingDeadlineId.set(null);
+    this.deadlineLabel.set('');
+    this.deadlineDateTime.set('');
   }
 
   protected onRemoveDeadline(id: string): void {
@@ -243,4 +238,3 @@ export class AnnouncementsDeadlinesTab {
     return `${pad(now.getDate())}/${pad(now.getMonth() + 1)}/${now.getFullYear()} ${pad(now.getHours())}:${pad(now.getMinutes())}`;
   }
 }
-

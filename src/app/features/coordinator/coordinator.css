@@ -138,6 +138,55 @@
   color: var(--color-primary-container);
 }
 
+.skeleton-bar {
+  display: inline-block;
+  border-radius: var(--radius-md);
+  background: linear-gradient(
+    90deg,
+    var(--color-surface-container) 25%,
+    var(--color-surface-container-high) 50%,
+    var(--color-surface-container) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.3s ease-in-out infinite;
+}
+
+.skeleton-bar--badge {
+  width: 52px;
+  height: 20px;
+}
+
+.skeleton-bar--meta {
+  width: 140px;
+  height: 16px;
+}
+
+.skeleton-bar--subtitle {
+  width: 240px;
+  height: 16px;
+  margin-top: 2px;
+}
+
+.skeleton-bar--select {
+  width: 280px;
+  height: 36px;
+}
+
+.skeleton-bar--pill {
+  width: 64px;
+  height: 22px;
+  border-radius: var(--radius-full);
+}
+
+@keyframes skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
 @media (min-width: 768px) {
   .coordinator-container {
     padding: var(--space-lg) var(--margin-tablet) var(--space-xl);

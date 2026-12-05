@@ -5,7 +5,6 @@ import {
   CoordinatorCourse,
   DisciplineExamGroup,
   ExamReviewStatus,
-  INITIAL_DISCIPLINE_GROUPS,
   SubmittedExam,
 } from '../../coordinator.models';
 
@@ -19,18 +18,21 @@ type StatusFilter = 'all' | ExamReviewStatus;
 export class ExamReviewTab {
   private readonly sanitizer = inject(DomSanitizer);
 
-  readonly course = input.required<CoordinatorCourse>();
+  readonly course = input<CoordinatorCourse | null>(null);
   readonly notify = output<{
     readonly kind: 'success' | 'info' | 'danger';
     readonly message: string;
   }>();
 
-  protected readonly allGroups = signal<readonly DisciplineExamGroup[]>(INITIAL_DISCIPLINE_GROUPS);
+  protected readonly allGroups = signal<readonly DisciplineExamGroup[]>([]);
   protected readonly searchQuery = signal('');
   protected readonly statusFilter = signal<StatusFilter>('all');
 
   protected readonly courseGroups = computed(() => {
-    const courseId = this.course().id;
+    const courseId = this.course()?.id;
+    if (courseId == null) {
+      return [];
+    }
     return this.allGroups().filter((group) => group.courseId === courseId);
   });
 

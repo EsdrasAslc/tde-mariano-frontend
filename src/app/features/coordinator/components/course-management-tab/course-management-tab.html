@@ -7,17 +7,27 @@
         <span class="kicker-sep" aria-hidden="true">/</span>
         <span class="kicker-accent">Gestão</span>
       </div>
-      <h1 class="text-headline-lg">{{ course().name }}</h1>
+
+      @if (coursesLoading()) {
+        <span class="skeleton skeleton--title"></span>
+      } @else {
+        <h1 class="text-headline-lg">{{ course()?.name || 'Gestão de Curso e Corpo Docente' }}</h1>
+      }
+
       <p class="text-body-md text-muted">
         Gerencie disciplinas do curso, aloque professores, gere links de convite pré-configurados e
         audite docentes ativos.
       </p>
     </div>
 
-    <span class="term-pill text-label-sm">
-      <span class="material-symbols-outlined term-icon" aria-hidden="true">verified_user</span>
-      <span>Semestre Letivo {{ course().term }}</span>
-    </span>
+    @if (coursesLoading()) {
+      <span class="skeleton skeleton--pill-lg"></span>
+    } @else if (course(); as activeCourse) {
+      <span class="term-pill text-label-sm">
+        <span class="material-symbols-outlined term-icon" aria-hidden="true">verified_user</span>
+        <span>Modalidade: {{ formatClassFormat(activeCourse.classFormat) }}</span>
+      </span>
+    }
   </div>
 
   <!-- Seção 1: Disciplinas do Curso -->
@@ -26,7 +36,11 @@
       <div class="section-title-group">
         <span class="material-symbols-outlined section-icon" aria-hidden="true">menu_book</span>
         <h2 id="subjects-heading" class="text-headline-sm">Disciplinas do Curso</h2>
-        <span class="counter-pill">{{ subjects().length }}</span>
+        @if (showSkeleton()) {
+          <span class="skeleton skeleton--counter"></span>
+        } @else {
+          <span class="counter-pill">{{ subjects().length }}</span>
+        }
       </div>
 
       <button type="button" class="btn btn-default btn-sm" (click)="toggleSubjectForm()">
@@ -39,47 +53,60 @@
 
     @if (showSubjectForm()) {
       <div class="inline-bar">
-        <div class="bar-field bar-field--code">
-          <label class="text-label-sm bar-label" for="input-subject-code">Código</label>
-          <input
-            id="input-subject-code"
-            type="text"
-            class="form-input text-code-md"
-            placeholder="ENG-304"
-            [value]="subjectCode()"
-            (input)="onSubjectCodeInput($event)"
-          />
-        </div>
-
         <div class="bar-field bar-field--grow">
           <label class="text-label-sm bar-label" for="input-subject-name">Nome da Disciplina</label>
           <input
             id="input-subject-name"
             type="text"
             class="form-input"
-            placeholder="Engenharia de Software e Arquitetura"
+            placeholder="Ex.: Engenharia de Software e Arquitetura"
+            [disabled]="!course() || isSubmittingSubject()"
             [value]="subjectName()"
             (input)="onSubjectNameInput($event)"
           />
         </div>
 
+        <div class="bar-field bar-field--code">
+          <label class="text-label-sm bar-label" for="input-subject-workload">
+            Carga Horária (h)
+          </label>
+          <input
+            id="input-subject-workload"
+            type="number"
+            min="1"
+            class="form-input text-code-md"
+            placeholder="60"
+            [disabled]="!course() || isSubmittingSubject()"
+            [value]="subjectWorkload()"
+            (input)="onSubjectWorkloadInput($event)"
+          />
+        </div>
+
         <div class="bar-field bar-field--period">
-          <label class="text-label-sm bar-label" for="input-subject-period">Semestre / Período</label>
+          <label class="text-label-sm bar-label" for="input-subject-shift">Turno</label>
           <select
-            id="input-subject-period"
+            id="input-subject-shift"
             class="form-input"
-            [value]="subjectPeriod()"
-            (change)="onSubjectPeriodChange($event)"
+            [disabled]="!course() || isSubmittingSubject()"
+            [value]="subjectShift()"
+            (change)="onSubjectShiftChange($event)"
           >
-            @for (period of periodOptions; track period) {
-              <option [value]="period" [selected]="period === subjectPeriod()">{{ period }}</option>
+            @for (opt of shiftOptions; track opt.value) {
+              <option [value]="opt.value" [selected]="opt.value === subjectShift()">
+                {{ opt.label }}
+              </option>
             }
           </select>
         </div>
 
-        <button type="button" class="btn btn-primary bar-action-btn" (click)="onSaveSubject()">
+        <button
+          type="button"
+          class="btn btn-primary bar-action-btn"
+          [disabled]="!course() || isSubmittingSubject()"
+          (click)="onSaveSubject()"
+        >
           <span class="material-symbols-outlined btn-icon-md" aria-hidden="true">check</span>
-          <span>{{ editingSubjectId() ? 'Salvar' : 'Adicionar Disciplina' }}</span>
+          <span>{{ isSubmittingSubject() ? 'Salvando...' : 'Adicionar Disciplina' }}</span>
         </button>
       </div>
     }
@@ -88,52 +115,65 @@
       <table class="mgmt-table">
         <thead>
           <tr class="text-label-sm">
-            <th scope="col">Código</th>
+            <th scope="col">ID</th>
             <th scope="col">Disciplina</th>
-            <th scope="col">Período</th>
+            <th scope="col">Carga / Turno</th>
             <th scope="col">Professor(es) Alocado(s)</th>
             <th scope="col" class="col-right">Ações</th>
           </tr>
         </thead>
         <tbody>
-          @for (subject of subjects(); track subject.id) {
-            <tr>
-              <td class="text-code-md code-cell">{{ subject.code }}</td>
-              <td class="text-label-md">{{ subject.name }}</td>
-              <td class="text-code-sm text-muted">{{ subject.period }}</td>
-              <td>
-                <div class="pill-group">
-                  @for (prof of allocatedProfessorsFor(subject.code); track prof.id) {
-                    <span class="chip-primary text-label-sm">{{ prof.name }}</span>
-                  } @empty {
-                    <span class="chip-neutral text-label-sm">Sem docente alocado</span>
-                  }
-                </div>
-              </td>
-              <td class="col-right nowrap">
-                <button
-                  type="button"
-                  class="text-action-btn"
-                  (click)="onEditSubject(subject)"
-                >
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  class="text-action-btn text-action-btn--danger"
-                  (click)="onDeleteSubject(subject)"
-                >
-                  Excluir
-                </button>
-              </td>
-            </tr>
+          @if (showSkeleton()) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-busy="true">
+                <td><span class="skeleton skeleton--code"></span></td>
+                <td><span class="skeleton skeleton--name"></span></td>
+                <td><span class="skeleton skeleton--meta"></span></td>
+                <td><span class="skeleton skeleton--chip"></span></td>
+                <td class="col-right"><span class="skeleton skeleton--action"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (subject of subjects(); track subject.id) {
+              <tr>
+                <td class="text-code-md code-cell">#{{ subject.id }}</td>
+                <td class="text-label-md">{{ subject.name }}</td>
+                <td class="text-code-sm text-muted nowrap">
+                  {{ subject.workload }}h • {{ formatShift(subject.shift) }}
+                </td>
+                <td>
+                  <div class="pill-group">
+                    @for (prof of allocatedProfessorsFor(subject.id); track prof.id) {
+                      <span class="chip-primary text-label-sm">{{ prof.name }}</span>
+                    } @empty {
+                      <span class="chip-neutral text-label-sm">Sem docente alocado</span>
+                    }
+                  </div>
+                </td>
+                <td class="col-right nowrap">
+                  <button
+                    type="button"
+                    class="text-action-btn text-action-btn--danger"
+                    (click)="onDeleteSubject(subject)"
+                  >
+                    Desvincular
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-cell text-body-sm text-muted">
+                  Nenhuma disciplina cadastrada neste curso.
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- Seção 2: Alocação de Professores -->
+  <!-- Seção 2: Alocação de Professores (Select com Busca por Escrito) -->
   <section class="box section-card" aria-labelledby="allocation-heading">
     <div class="section-header">
       <div class="section-title-group">
@@ -146,41 +186,108 @@
     </div>
 
     <div class="inline-bar">
-      <div class="bar-field bar-field--grow">
-        <label class="text-label-sm bar-label" for="select-professor">Professor</label>
-        <select
-          id="select-professor"
-          class="form-input"
-          [value]="selectedProfessorId()"
-          (change)="onSelectProfessor($event)"
-        >
-          @for (prof of professors(); track prof.id) {
-            <option [value]="prof.id" [selected]="prof.id === selectedProfessorId()">
-              {{ prof.name }} ({{ prof.email }})
-            </option>
-          }
-        </select>
+      <!-- Select Pesquisável por Escrito -->
+      <div #professorCombobox class="bar-field bar-field--grow combobox-field">
+        <label class="text-label-sm bar-label" for="professor-search-input">
+          Professor Disponível
+        </label>
+
+        @if (isLoadingAvailableProfessors()) {
+          <span class="skeleton skeleton--input" aria-busy="true"></span>
+        } @else {
+          <div class="combobox-wrap">
+            <span class="material-symbols-outlined combobox-icon" aria-hidden="true">search</span>
+            <input
+              id="professor-search-input"
+              type="text"
+              role="combobox"
+              autocomplete="off"
+              class="form-input combobox-input"
+              placeholder="Digite o nome ou e-mail do professor..."
+              [attr.aria-expanded]="isProfessorDropdownOpen()"
+              aria-controls="professor-search-listbox"
+              aria-autocomplete="list"
+              [value]="professorSearchQuery()"
+              (focus)="onProfessorInputFocus()"
+              (input)="onProfessorSearchInput($event)"
+              (keydown)="onProfessorSearchKeydown($event)"
+            />
+            @if (professorSearchQuery()) {
+              <button
+                type="button"
+                class="combobox-clear"
+                aria-label="Limpar busca de professor"
+                (click)="clearProfessorSelection()"
+              >
+                <span class="material-symbols-outlined" aria-hidden="true">close</span>
+              </button>
+            }
+
+            @if (isProfessorDropdownOpen()) {
+              <ul
+                id="professor-search-listbox"
+                role="listbox"
+                class="combobox-dropdown"
+                aria-label="Professores disponíveis"
+              >
+                @for (prof of filteredAvailableProfessors(); track prof.id) {
+                  <li role="option" [attr.aria-selected]="selectedProfessor()?.id === prof.id">
+                    <button
+                      type="button"
+                      class="combobox-option"
+                      [class.is-selected]="selectedProfessor()?.id === prof.id"
+                      (click)="selectProfessor(prof)"
+                    >
+                      <span class="combobox-option-name text-label-md">{{ prof.name }}</span>
+                      <span class="combobox-option-email text-code-sm text-muted">
+                        {{ prof.email }}
+                      </span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="combobox-empty text-body-sm text-muted">
+                    Nenhum professor encontrado para "{{ professorSearchQuery() }}".
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+        }
       </div>
 
       <div class="bar-field bar-field--grow">
         <label class="text-label-sm bar-label" for="select-subject-assign">Disciplina</label>
-        <select
-          id="select-subject-assign"
-          class="form-input"
-          [value]="selectedSubjectCode()"
-          (change)="onSelectSubjectAssign($event)"
-        >
-          @for (subj of subjects(); track subj.id) {
-            <option [value]="subj.code" [selected]="subj.code === selectedSubjectCode()">
-              {{ subj.code }} — {{ subj.name }}
-            </option>
-          }
-        </select>
+        @if (showSkeleton()) {
+          <span class="skeleton skeleton--input" aria-busy="true"></span>
+        } @else {
+          <select
+            id="select-subject-assign"
+            class="form-input"
+            [disabled]="subjects().length === 0"
+            [value]="selectedSubjectId() ?? ''"
+            (change)="onSelectSubjectAssign($event)"
+          >
+            @if (subjects().length === 0) {
+              <option value="">Nenhuma disciplina disponível</option>
+            } @else {
+              @for (subj of subjects(); track subj.id) {
+                <option [value]="subj.id" [selected]="subj.id === selectedSubjectId()">
+                  {{ subj.name }} ({{ formatShift(subj.shift) }})
+                </option>
+              }
+            }
+          </select>
+        }
       </div>
 
-      <button type="button" class="btn btn-accent bar-action-btn" (click)="onAssignSubject()">
+      <button
+        type="button"
+        class="btn btn-accent bar-action-btn"
+        [disabled]="!course() || !selectedProfessor() || !selectedSubjectId() || isAllocating()"
+        (click)="onAssignSubject()"
+      >
         <span class="material-symbols-outlined btn-icon-md" aria-hidden="true">link</span>
-        <span>Alocar</span>
+        <span>{{ isAllocating() ? 'Alocando...' : 'Alocar' }}</span>
       </button>
     </div>
 
@@ -194,30 +301,46 @@
           </tr>
         </thead>
         <tbody>
-          @for (prof of professors(); track prof.id) {
-            <tr>
-              <td class="text-label-md nowrap">{{ prof.name }}</td>
-              <td class="text-code-sm text-muted nowrap">{{ prof.email }}</td>
-              <td>
-                <div class="pill-group">
-                  @for (code of prof.subjectCodes; track code) {
-                    <span class="chip-primary chip-primary--removable text-code-sm">
-                      <span>{{ code }}</span>
-                      <button
-                        type="button"
-                        class="chip-remove"
-                        [attr.aria-label]="'Desalocar ' + code + ' de ' + prof.name"
-                        (click)="onUnassignSubject(prof.id, code)"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  } @empty {
-                    <span class="text-body-sm text-muted">Nenhuma disciplina alocada</span>
-                  }
-                </div>
-              </td>
-            </tr>
+          @if (showSkeleton()) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-busy="true">
+                <td><span class="skeleton skeleton--name"></span></td>
+                <td><span class="skeleton skeleton--email"></span></td>
+                <td><span class="skeleton skeleton--chip"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (prof of allocatedProfessors(); track prof.id) {
+              <tr>
+                <td class="text-label-md nowrap">{{ prof.name }}</td>
+                <td class="text-code-sm text-muted nowrap">{{ prof.email }}</td>
+                <td>
+                  <div class="pill-group">
+                    @for (subjId of prof.subjectIds; track subjId; let i = $index) {
+                      <span class="chip-primary chip-primary--removable text-code-sm">
+                        <span>{{ prof.subjectNames[i] }}</span>
+                        <button
+                          type="button"
+                          class="chip-remove"
+                          [attr.aria-label]="'Desalocar ' + prof.subjectNames[i] + ' de ' + prof.name"
+                          (click)="onUnassignSubject(prof, subjId)"
+                        >
+                          ×
+                        </button>
+                      </span>
+                    } @empty {
+                      <span class="text-body-sm text-muted">Nenhuma disciplina alocada</span>
+                    }
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="3" class="empty-cell text-body-sm text-muted">
+                  Nenhum professor alocado neste curso.
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>
@@ -245,39 +368,51 @@
 
       <div class="bar-field bar-field--grow">
         <label class="text-label-sm bar-label" for="invite-subject-select">
-          Disciplina Pré-alocada
+          Disciplina Pré-alocada (opcional)
         </label>
         <select
           id="invite-subject-select"
           class="form-input"
-          [value]="inviteSubjectCode()"
+          [disabled]="!course() || isGeneratingInvite()"
+          [value]="inviteSubjectId() ?? ''"
           (change)="onInviteSubjectChange($event)"
         >
+          <option value="">Sem disciplina pré-alocada (apenas curso)</option>
           @for (subj of subjects(); track subj.id) {
-            <option [value]="subj.code" [selected]="subj.code === inviteSubjectCode()">
-              {{ subj.code }} — {{ subj.name }}
+            <option [value]="subj.id" [selected]="subj.id === inviteSubjectId()">
+              {{ subj.name }} ({{ formatShift(subj.shift) }})
             </option>
           }
         </select>
       </div>
 
       <div class="bar-field bar-field--period">
-        <label class="text-label-sm bar-label" for="invite-expiration-select">Expiração</label>
+        <label class="text-label-sm bar-label" for="invite-expiration-select">
+          Validade (uso único)
+        </label>
         <select
           id="invite-expiration-select"
           class="form-input"
-          [value]="inviteExpiration()"
+          [disabled]="!course() || isGeneratingInvite()"
+          [value]="inviteExpirationDays()"
           (change)="onInviteExpirationChange($event)"
         >
-          @for (exp of expirationOptions; track exp) {
-            <option [value]="exp" [selected]="exp === inviteExpiration()">{{ exp }}</option>
+          @for (exp of expirationOptions; track exp.days) {
+            <option [value]="exp.days" [selected]="exp.days === inviteExpirationDays()">
+              {{ exp.label }}
+            </option>
           }
         </select>
       </div>
 
-      <button type="button" class="btn btn-default bar-action-btn" (click)="onGenerateInvite()">
+      <button
+        type="button"
+        class="btn btn-default bar-action-btn"
+        [disabled]="!course() || isGeneratingInvite()"
+        (click)="onGenerateInvite()"
+      >
         <span class="material-symbols-outlined btn-icon-md" aria-hidden="true">add_link</span>
-        <span>Gerar Link</span>
+        <span>{{ isGeneratingInvite() ? 'Gerando...' : 'Gerar Link' }}</span>
       </button>
     </div>
 
@@ -288,9 +423,15 @@
         type="text"
         readonly
         class="form-input text-code-md invite-url-input"
+        placeholder="Gere um link de convite acima..."
         [value]="generatedInviteUrl()"
       />
-      <button type="button" class="btn btn-default copy-btn" (click)="onCopyInvite()">
+      <button
+        type="button"
+        class="btn btn-default copy-btn"
+        [disabled]="!generatedInviteUrl()"
+        (click)="onCopyInvite()"
+      >
         <span class="material-symbols-outlined btn-icon-sm" aria-hidden="true">
           {{ copied() ? 'check' : 'content_copy' }}
         </span>
@@ -302,93 +443,133 @@
       <table class="mgmt-table">
         <thead>
           <tr class="text-label-sm">
-            <th scope="col">Token do Convite</th>
+            <th scope="col">Token (Uso Único)</th>
             <th scope="col">Disciplina Pré-alocada</th>
-            <th scope="col">Expiração</th>
+            <th scope="col">Expira em</th>
             <th scope="col">Criado em</th>
             <th scope="col" class="col-right">Ação</th>
           </tr>
         </thead>
         <tbody>
-          @for (invite of invites(); track invite.id) {
-            <tr>
-              <td class="text-code-sm code-cell">{{ invite.token }}</td>
-              <td>
-                <span class="chip-primary text-code-sm">{{ invite.subjectCode }}</span>
-              </td>
-              <td class="text-body-sm text-muted">{{ invite.expiration }}</td>
-              <td class="text-code-sm text-muted">{{ invite.createdAt }}</td>
-              <td class="col-right">
-                <button
-                  type="button"
-                  class="text-action-btn text-action-btn--danger"
-                  (click)="onRevokeInvite(invite.id)"
-                >
-                  Revogar
-                </button>
-              </td>
-            </tr>
-          } @empty {
-            <tr>
-              <td colspan="5" class="empty-cell text-body-sm text-muted">
-                Nenhum link de convite ativo.
-              </td>
-            </tr>
+          @if (showSkeleton()) {
+            @for (row of skeletonRows; track row) {
+              <tr aria-busy="true">
+                <td><span class="skeleton skeleton--name"></span></td>
+                <td><span class="skeleton skeleton--chip"></span></td>
+                <td><span class="skeleton skeleton--meta"></span></td>
+                <td><span class="skeleton skeleton--meta"></span></td>
+                <td class="col-right"><span class="skeleton skeleton--action"></span></td>
+              </tr>
+            }
+          } @else {
+            @for (invite of invites(); track invite.id) {
+              <tr>
+                <td class="text-code-sm code-cell">{{ invite.token }}</td>
+                <td>
+                  @if (invite.subjectName) {
+                    <span class="chip-primary text-code-sm">{{ invite.subjectName }}</span>
+                  } @else {
+                    <span class="chip-neutral text-label-sm">Apenas curso</span>
+                  }
+                </td>
+                <td class="text-code-sm text-muted nowrap">
+                  {{ formatInviteDate(invite.expiresAt) }}
+                </td>
+                <td class="text-code-sm text-muted nowrap">
+                  {{ formatInviteDate(invite.createdAt) }}
+                </td>
+                <td class="col-right">
+                  <button
+                    type="button"
+                    class="text-action-btn text-action-btn--danger"
+                    (click)="onRevokeInvite(invite.id)"
+                  >
+                    Revogar
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5" class="empty-cell text-body-sm text-muted">
+                  Nenhum link de convite ativo (links usados ou expirados saem automaticamente).
+                </td>
+              </tr>
+            }
           }
         </tbody>
       </table>
     </div>
   </section>
 
-  <!-- Seção 4: Diretório de Professores Ativos -->
+  <!-- Seção 4: Diretório de Professores Alocados no Curso -->
   <section class="box section-card" aria-labelledby="directory-heading">
     <div class="section-header">
       <div class="section-title-group">
         <span class="material-symbols-outlined section-icon" aria-hidden="true">group</span>
-        <h2 id="directory-heading" class="text-headline-sm">Professores Ativos do Curso</h2>
-        <span class="counter-pill">{{ professors().length }}</span>
+        <h2 id="directory-heading" class="text-headline-sm">Professores Alocados no Curso</h2>
+        @if (showSkeleton()) {
+          <span class="skeleton skeleton--counter"></span>
+        } @else {
+          <span class="counter-pill">{{ allocatedProfessors().length }}</span>
+        }
       </div>
       <span class="text-code-sm text-muted">Gerenciar Professores</span>
     </div>
 
     <div class="directory-list">
-      @for (prof of professors(); track prof.id) {
-        <div class="directory-row">
-          <div class="directory-identity">
-            <div class="avatar-circle text-label-md" aria-hidden="true">{{ prof.initials }}</div>
-            <div class="identity-text">
-              <span class="text-label-md identity-name">{{ prof.name }}</span>
-              <span class="text-code-sm text-muted">{{ prof.email }}</span>
+      @if (showSkeleton()) {
+        @for (row of skeletonRows; track row) {
+          <div class="directory-row" aria-busy="true">
+            <div class="directory-identity">
+              <span class="skeleton skeleton--avatar"></span>
+              <div class="identity-text">
+                <span class="skeleton skeleton--name"></span>
+                <span class="skeleton skeleton--email"></span>
+              </div>
+            </div>
+            <div class="directory-meta">
+              <span class="skeleton skeleton--meta"></span>
+              <span class="skeleton skeleton--action-btn"></span>
             </div>
           </div>
-
-          <div class="directory-meta">
-            <div class="meta-col">
-              <span class="text-label-sm text-muted">Disciplinas Alocadas</span>
-              <span class="text-code-sm">
-                {{ prof.subjectCodes.length }}
-                {{ prof.subjectCodes.length === 1 ? 'disciplina' : 'disciplinas' }}
-              </span>
+        }
+      } @else {
+        @for (prof of allocatedProfessors(); track prof.id) {
+          <div class="directory-row">
+            <div class="directory-identity">
+              <div class="avatar-circle text-label-md" aria-hidden="true">
+                {{ getInitials(prof.name) }}
+              </div>
+              <div class="identity-text">
+                <span class="text-label-md identity-name">{{ prof.name }}</span>
+                <span class="text-code-sm text-muted">{{ prof.email }}</span>
+              </div>
             </div>
 
-            <div class="meta-col">
-              <span class="text-label-sm text-muted">Ingresso</span>
-              <span class="text-code-sm text-muted">{{ prof.joinedAt }}</span>
-            </div>
+            <div class="directory-meta">
+              <div class="meta-col">
+                <span class="text-label-sm text-muted">Disciplinas no Curso</span>
+                <span class="text-code-sm">
+                  {{ prof.subjectIds.length }}
+                  {{ prof.subjectIds.length === 1 ? 'disciplina' : 'disciplinas' }}
+                </span>
+              </div>
 
-            <button
-              type="button"
-              class="btn btn-danger btn-sm"
-              (click)="onRemoveProfessor(prof)"
-            >
-              Remover Professor
-            </button>
+              <button
+                type="button"
+                class="btn btn-danger btn-sm"
+                (click)="onRemoveProfessor(prof)"
+              >
+                Remover Professor
+              </button>
+            </div>
           </div>
-        </div>
-      } @empty {
-        <div class="empty-cell text-body-sm text-muted">Nenhum professor ativo no curso.</div>
+        } @empty {
+          <div class="empty-cell text-body-sm text-muted">
+            Nenhum professor alocado neste curso.
+          </div>
+        }
       }
     </div>
   </section>
 </div>
-
