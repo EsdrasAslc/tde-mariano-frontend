@@ -1,5 +1,5 @@
 import { NgOptimizedImage } from '@angular/common';
-import { Component, computed, inject, input, output } from '@angular/core';
+import { Component, computed, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, ROLE_IDS } from '../../core/auth/auth.service';
 
@@ -24,6 +24,10 @@ export interface AppNavTab {
 @Component({
   selector: 'app-header',
   imports: [NgOptimizedImage, RouterLink],
+  host: {
+    '(document:click)': 'onDocumentClick($event)',
+    '(document:keydown.escape)': 'closeProfileMenu()',
+  },
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
@@ -31,9 +35,14 @@ export class Header {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
 
+  private readonly profileMenuRef = viewChild<ElementRef<HTMLDetailsElement>>('profileMenu');
+
+
   readonly activeTab = input<AppNavTabId>('academic-forum');
   readonly roleLabel = input('Professor');
   readonly searchChange = output<string>();
+
+  protected readonly currentUser = this.authService.currentUser;
 
   private readonly navTabs: readonly AppNavTab[] = [
     {
@@ -121,9 +130,24 @@ export class Header {
       this.searchChange.emit(target.value);
     }
   }
+  protected closeProfileMenu(): void {
+    const details = this.profileMenuRef()?.nativeElement;
+    if (details?.open) {
+      details.open = false;
+    }
+  }
+
+  protected onDocumentClick(event: MouseEvent): void {
+    const details = this.profileMenuRef()?.nativeElement;
+    if (details?.open && event.target instanceof Node && !details.contains(event.target)) {
+      details.open = false;
+    }
+  }
+
   protected onLogout(): void {
+    this.closeProfileMenu();
     this.authService.logout(() => {
       void this.router.navigate(['/login']);
     });
   }
-}
+  }
