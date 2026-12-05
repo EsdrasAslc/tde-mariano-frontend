@@ -176,7 +176,18 @@ function maskCodeRegions(source: string): {
   };
 }
 
-export function renderMarkdownWithKatex(source: string): string {
+export interface RenderAttachmentRef {
+  readonly id: string;
+  readonly name: string;
+  readonly caption?: string;
+  readonly previewUrl: string;
+  readonly remoteUrl?: string;
+}
+
+export function renderMarkdownWithKatex(
+  source: string,
+  attachments: readonly RenderAttachmentRef[] = [],
+): string {
   if (!source.trim()) {
     return '<p class="text-muted">Nenhum conteúdo informado para pré-visualização.</p>';
   }
@@ -196,6 +207,27 @@ export function renderMarkdownWithKatex(source: string): string {
   processed = processed.replace(
     /(?<!\$)\$(?!\$)([^$\n]+?)(?<!\$)\$(?!\$)/g,
     (_match, formula: string) => createMathToken(renderLatexSegment(formula, false)),
+  );
+
+  // Resolve inline attachment figure references: ![Legenda](attachment:<id>)
+  const attachmentById = new Map(attachments.map((att) => [att.id, att]));
+  processed = processed.replace(
+    /!\[([^\]]*)\]\(attachment:([^)\s]+)\)/g,
+    (_match, altText: string, attId: string) => {
+      const att = attachmentById.get(attId);
+      if (!att) {
+        return `<span class="stem-figure-missing">[Anexo não encontrado: ${escapeHtml(attId)}]</span>`;
+      }
+      const src = att.previewUrl || att.remoteUrl || '';
+      const caption = (altText || att.caption || '').trim();
+      const alt = caption || att.name;
+      const figCaptionHtml = caption
+        ? `<figcaption class="stem-figcaption">${escapeHtml(caption)}</figcaption>`
+        : '';
+      return createMathToken(
+        `<figure class="stem-figure"><img class="stem-figure-img" src="${escapeHtml(src)}" alt="${escapeHtml(alt)}" loading="lazy" />${figCaptionHtml}</figure>`,
+      );
+    },
   );
 
   const withCodeBack = restored(processed);

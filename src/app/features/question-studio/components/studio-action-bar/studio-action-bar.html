@@ -1,28 +1,38 @@
 <div class="action-bar" role="region" aria-label="Ações da questão">
   <div class="action-status text-body-sm">
     <span class="status-dot" aria-hidden="true"></span>
-    <span class="text-code-sm">{{ savedAtLabel() }}</span>
+    <span class="text-code-sm">{{ isBusy() && busyLabel() ? busyLabel() : savedAtLabel() }}</span>
     @if (sessionId()) {
       <span class="status-sep" aria-hidden="true">•</span>
-      <span class="text-code-sm text-subtle">Sessão: {{ sessionId() }}</span>
+      <span class="text-code-sm text-subtle">{{ sessionId() }}</span>
     }
   </div>
 
   <div class="action-buttons">
-    <button type="button" class="btn btn-danger action-btn" (click)="discard.emit()">
+    <button
+      type="button"
+      class="btn btn-danger action-btn"
+      [disabled]="isBusy()"
+      (click)="discard.emit()"
+    >
       <span class="material-symbols-outlined btn-icon-sm" aria-hidden="true">delete</span>
       <span>Descartar</span>
     </button>
 
-    <button type="button" class="btn btn-default action-btn" (click)="saveDraft.emit()">
+    <button
+      type="button"
+      class="btn btn-default action-btn"
+      [disabled]="isBusy()"
+      (click)="saveDraft.emit()"
+    >
       <span class="material-symbols-outlined btn-icon-sm" aria-hidden="true">bookmark</span>
-      <span>Salvar Rascunho</span>
+      <span>{{ isBusy() ? 'Processando...' : 'Salvar Rascunho' }}</span>
     </button>
 
     <button
       type="button"
       class="btn btn-primary action-btn action-btn--submit"
-      [disabled]="!canSubmit()"
+      [disabled]="!canSubmit() || isBusy()"
       (click)="submitForReview.emit()"
     >
       <span class="material-symbols-outlined btn-icon-md" aria-hidden="true">send</span>
@@ -30,4 +40,3 @@
     </button>
   </div>
 </div>
-

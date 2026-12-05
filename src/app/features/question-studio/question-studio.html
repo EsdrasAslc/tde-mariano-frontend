@@ -3,7 +3,94 @@
 
   <main class="studio-main">
     <div class="studio-container">
-      <app-studio-breadcrumb [stemId]="draft().stemId" />
+      <div class="studio-top-bar">
+        <app-studio-breadcrumb [stemId]="draft().stemId" />
+
+        <div class="drafts-toolbar">
+          <button
+            type="button"
+            class="btn btn-default drafts-btn text-label-sm"
+            (click)="onStartNewQuestion()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            <span>Nova Questão</span>
+          </button>
+
+          <div class="drafts-popover-wrap">
+            <button
+              type="button"
+              class="btn btn-default drafts-btn text-label-sm"
+              [class.is-open]="draftsMenuOpen()"
+              [attr.aria-expanded]="draftsMenuOpen()"
+              (click)="toggleDraftsMenu()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">drafts</span>
+              <span>Meus Rascunhos</span>
+              <span class="drafts-count text-code-sm">{{ myDrafts().length }}</span>
+            </button>
+
+            @if (draftsMenuOpen()) {
+              <div class="drafts-popover" role="dialog" aria-label="Meus rascunhos salvos">
+                <div class="drafts-popover-header">
+                  <span class="text-label-md">Rascunhos Salvos no Servidor</span>
+                  <button
+                    type="button"
+                    class="btn-icon"
+                    aria-label="Fechar lista de rascunhos"
+                    (click)="draftsMenuOpen.set(false)"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                  </button>
+                </div>
+
+                @if (myDrafts().length === 0) {
+                  <p class="drafts-empty text-body-sm">
+                    Nenhum rascunho salvo no servidor ainda. Clique em "Salvar Rascunho" para guardar
+                    seu progresso sem perder nenhum dado.
+                  </p>
+                } @else {
+                  <div class="drafts-list">
+                    @for (item of myDrafts(); track item.id) {
+                      <div
+                        class="draft-row"
+                        [class.is-active]="draft().questionId === item.id"
+                      >
+                        <button
+                          type="button"
+                          class="draft-open-btn"
+                          (click)="onLoadServerDraft(item.id)"
+                        >
+                          <span class="draft-row-title text-label-sm">
+                            <span class="text-code-sm draft-id">Q-{{ item.id }}</span>
+                            <span>{{ item.title }}</span>
+                          </span>
+                          <span class="draft-row-meta text-body-sm">
+                            {{ item.subjectName || 'Sem disciplina' }} •
+                            {{ formatDraftDate(item.updatedAt) }}
+                            @if (item.attachmentCount > 0) {
+                              • {{ item.attachmentCount }} figura(s)
+                            }
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          class="btn-icon draft-delete-btn"
+                          [attr.aria-label]="'Excluir rascunho Q-' + item.id"
+                          title="Excluir rascunho"
+                          (click)="onDeleteServerDraft(item.id)"
+                        >
+                          <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
 
       <div class="studio-grid">
         <div class="studio-primary-col">
@@ -11,7 +98,7 @@
             [title]="draft().title"
             (titleChange)="onTitleChange($event)"
             [uid]="draft().uid"
-            [domainLabel]="selectedDepartment()?.domain ?? ''"
+            [domainLabel]="selectedSubject()?.name ?? ''"
             [formatBadge]="formatBadgeLabel()"
           />
 
@@ -19,8 +106,13 @@
             [stem]="draft().stem"
             (stemChange)="onStemChange($event)"
             [attachments]="draft().attachments"
+            [templates]="templates()"
+            [isSavingTemplate]="isSavingTemplate()"
             (addFiles)="onAddFiles($event)"
             (removeAttachment)="onRemoveAttachment($event)"
+            (updateAttachmentCaption)="onUpdateAttachmentCaption($event)"
+            (saveTemplate)="onSaveTemplate($event)"
+            (deleteTemplate)="onDeleteTemplate($event)"
           />
 
           <app-alternatives-builder
@@ -41,13 +133,17 @@
         <aside class="studio-sidebar-col" aria-label="Classificação e diretrizes da questão">
           <app-taxonomy-panel
             [taxonomy]="draft().taxonomy"
-            [departments]="departments()"
+            [subjects]="subjects()"
+            [subtopics]="subtopics()"
+            [isLoadingCatalog]="isLoadingCatalog()"
+            [isCreatingSubtopic]="isCreatingSubtopic()"
             (taxonomyChange)="onTaxonomyChange($event)"
+            (createSubtopic)="onCreateSubtopic($event)"
           />
 
           <app-psychometric-card
             [estimate]="psychometricEstimate()"
-            [courseCode]="selectedDepartment()?.code ?? ''"
+            [courseCode]="selectedSubject()?.name ?? ''"
           />
 
           <app-guidelines-card [guidelines]="guidelines()" />
@@ -58,6 +154,8 @@
         [savedAtLabel]="draft().savedAtLabel"
         [sessionId]="draft().sessionId"
         [canSubmit]="validation().isValid"
+        [isBusy]="isBusy()"
+        [busyLabel]="busyLabel()"
         (discard)="onDiscard()"
         (saveDraft)="onSaveDraft()"
         (submitForReview)="onSubmitForReview()"
@@ -82,4 +180,3 @@
 
   <app-footer />
 </div>
-
