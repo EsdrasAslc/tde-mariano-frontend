@@ -2,6 +2,7 @@ import { NgOptimizedImage } from '@angular/common';
 import { Component, computed, ElementRef, inject, input, output, viewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, ROLE_IDS } from '../../core/auth/auth.service';
+import { QuestionRepositoryStore } from '../../features/question-repository/question-repository.store';
 
 export type AppNavTabId =
   | 'academic-forum'
@@ -34,9 +35,8 @@ export interface AppNavTab {
 export class Header {
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
-
+  private readonly questionStore = inject(QuestionRepositoryStore);
   private readonly profileMenuRef = viewChild<ElementRef<HTMLDetailsElement>>('profileMenu');
-
 
   readonly activeTab = input<AppNavTabId>('academic-forum');
   readonly roleLabel = input('Professor');
@@ -44,60 +44,63 @@ export class Header {
 
   protected readonly currentUser = this.authService.currentUser;
 
-  private readonly navTabs: readonly AppNavTab[] = [
-    {
-      id: 'academic-forum',
-      label: 'Fórum Acadêmico',
-      icon: 'forum',
-      route: '/dashboard',
-      count: '28',
-    },
-    {
-      id: 'question-repository',
-      label: 'Repositório de Questões',
-      icon: 'inventory_2',
-      route: '/question-repository',
-      count: '1.4k',
-    },
-    {
-      id: 'exam-assembly',
-      label: 'Montagem de Provas',
-      icon: 'build_circle',
-      route: '/dashboard',
-    },
-    {
-      id: 'question-studio',
-      label: 'Estúdio de Questões',
-      icon: 'edit_note',
-      route: '/question-studio',
-    },
-    {
-      id: 'exams-review',
-      label: 'Revisão de Provas',
-      icon: 'fact_check',
-      route: '/coordinator/exams-review',
-      count: '2',
-      allowedRoleIds: [ROLE_IDS.COORDENADOR],
-    },
-    {
-      id: 'announcements-deadlines',
-      label: 'Avisos e Prazos',
-      icon: 'campaign',
-      route: '/coordinator/announcements-deadlines',
-      allowedRoleIds: [ROLE_IDS.COORDENADOR],
-    },
-    {
-      id: 'course-settings',
-      label: 'Gestão do Curso',
-      icon: 'settings',
-      route: '/coordinator/course-settings',
-      allowedRoleIds: [ROLE_IDS.COORDENADOR],
-    },
-  ];
-
-  protected readonly visibleNavTabs = computed(() => {
+  protected readonly visibleNavTabs = computed<readonly AppNavTab[]>(() => {
     const user = this.authService.currentUser();
-    return this.navTabs.filter((tab) => {
+    const questions = this.questionStore.questions();
+    const pendingCount = questions.filter((q) => q.status !== 'approved').length;
+    const totalQuestions = questions.length;
+
+    const tabs: readonly AppNavTab[] = [
+      {
+        id: 'academic-forum',
+        label: 'Fórum Acadêmico',
+        icon: 'forum',
+        route: '/dashboard',
+        count: String(pendingCount),
+      },
+      {
+        id: 'question-repository',
+        label: 'Repositório de Questões',
+        icon: 'inventory_2',
+        route: '/question-repository',
+        count: String(totalQuestions),
+      },
+      {
+        id: 'exam-assembly',
+        label: 'Montagem de Provas',
+        icon: 'build_circle',
+        route: '/dashboard',
+      },
+      {
+        id: 'question-studio',
+        label: 'Estúdio de Questões',
+        icon: 'edit_note',
+        route: '/question-studio',
+      },
+      {
+        id: 'exams-review',
+        label: 'Revisão de Provas',
+        icon: 'fact_check',
+        route: '/coordinator/exams-review',
+        allowedRoleIds: [ROLE_IDS.COORDENADOR],
+      },
+      {
+        id: 'announcements-deadlines',
+        label: 'Avisos e Prazos',
+        icon: 'campaign',
+        route: '/coordinator/announcements-deadlines',
+        allowedRoleIds: [ROLE_IDS.COORDENADOR],
+      },
+      {
+        id: 'course-settings',
+        label: 'Gestão do Curso',
+        icon: 'settings',
+        route: '/coordinator/course-settings',
+        allowedRoleIds: [ROLE_IDS.COORDENADOR],
+      },
+    ];
+
+    return tabs.filter((tab) => {
       if (!tab.allowedRoleIds || tab.allowedRoleIds.length === 0) {
         return true;
       }
@@ -150,4 +153,4 @@ export class Header {
       void this.router.navigate(['/login']);
     });
   }
-  }
+}
