@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 export type QuestionStatus = 'needs-review' | 'approved' | 'revision-req';
 
@@ -19,6 +20,7 @@ export interface QuestionSummary {
 
 @Component({
   selector: 'app-question-list-item',
+  imports: [RouterLink],
   templateUrl: './question-list-item.html',
   styleUrl: './question-list-item.css',
 })
@@ -45,4 +47,3 @@ export class QuestionListItem {
     this.upvote.emit(this.question().id);
   }
 }
-
