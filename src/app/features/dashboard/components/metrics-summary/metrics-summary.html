@@ -2,7 +2,7 @@
   <!-- Card 1: Minhas Avaliações -->
   <app-card-box title="Minhas Avaliações" icon="assignment">
     <ul class="metric-list">
-      @for (item of assessments; track item.label) {
+      @for (item of assessments(); track item.label) {
         <li class="metric-row text-body-sm">
           <span class="metric-row-label text-muted">
             <span
@@ -39,7 +39,7 @@
           </span>
           <span class="text-body-sm text-muted">Banco Aprovado</span>
         </div>
-        <span class="text-code-md stat-value text-secondary">{{ approvedQuestions }}</span>
+        <span class="text-code-md stat-value text-secondary">{{ approvedQuestions() }}</span>
       </div>
 
       <div class="question-stat-row">
@@ -49,18 +49,18 @@
           </span>
           <span class="text-body-sm text-muted">Precisa de Revisão</span>
         </div>
-        <span class="text-code-md stat-value text-error">{{ needsRevisionQuestions }}</span>
+        <span class="text-code-md stat-value text-error">{{ needsRevisionQuestions() }}</span>
       </div>
 
       <div
         class="progress-bar"
         role="img"
         [attr.aria-label]="
-          approvedPercent + '% aprovadas e ' + revisionPercent + '% precisam de revisão'
+          approvedPercent() + '% aprovadas e ' + revisionPercent() + '% precisam de revisão'
         "
       >
-        <div class="progress-segment-success" [style.width.%]="approvedPercent"></div>
-        <div class="progress-segment-error" [style.width.%]="revisionPercent"></div>
+        <div class="progress-segment-success" [style.width.%]="approvedPercent()"></div>
+        <div class="progress-segment-error" [style.width.%]="revisionPercent()"></div>
       </div>
     </div>
   </app-card-box>
@@ -90,11 +90,11 @@
     <div class="vault-body">
       <div>
         <div class="vault-headline">
-          <span class="text-code-md vault-total">1.420</span>
+          <span class="text-code-md vault-total">{{ approvedQuestions() }}</span>
           <span class="text-body-sm text-muted">Itens validados</span>
         </div>
         <div class="vault-queue">
-          <span class="vault-queue-count text-label-sm">28</span>
+          <span class="vault-queue-count text-label-sm">{{ vaultQueueCount() }}</span>
           <span class="text-body-sm text-muted">itens na fila de revisão</span>
         </div>
       </div>
@@ -102,7 +102,7 @@
       <div class="vault-health">
         <span class="badge badge-success health-badge">
           <span class="status-dot" aria-hidden="true"></span>
-          98,1% Saúde de Acreditação
+          {{ approvedPercent() }}%
         </span>
       </div>
     </div>

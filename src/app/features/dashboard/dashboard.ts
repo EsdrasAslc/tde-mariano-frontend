@@ -1,11 +1,20 @@
 import { isPlatformBrowser } from '@angular/common';
-import { Component, computed, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  OnInit,
+  PLATFORM_ID,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { Footer } from '../../components/footer/footer';
 import { Header } from '../../components/header/header';
 import {
   QuestionListItem,
+  QuestionStatus,
   QuestionSummary,
 } from '../../components/question-list-item/question-list-item';
 import { GoalsSummaryResponse } from '../../core/goals/goals.models';
@@ -18,74 +27,8 @@ import {
 } from './components/feed-filter-bar/feed-filter-bar';
 import { FeedPagination } from './components/feed-pagination/feed-pagination';
 import { MetricsSummary } from './components/metrics-summary/metrics-summary';
-
-const INITIAL_QUESTIONS: readonly QuestionSummary[] = [
-  {
-    id: 'q-1042',
-    code: '#Q-1042',
-    title: 'Avaliação da integral imprópria ∫₀^∞ (ln(x) / (1 + x²)) dx via teorema dos resíduos',
-    authorHandle: '@prof_silva',
-    openedAgo: 'há 3 horas',
-    subject: 'Cálculo II',
-    department: 'Matemática',
-    difficulty: 'Difícil',
-    upvotes: 14,
-    comments: 5,
-    status: 'needs-review',
-  },
-  {
-    id: 'q-1039',
-    code: '#Q-1039',
-    title: 'Derivação da eficiência térmica termodinâmica em ciclo Brayton modificado com regenerador',
-    authorHandle: '@dr_carnot',
-    openedAgo: 'há 5 horas',
-    subject: 'Termodinâmica',
-    department: 'Física',
-    difficulty: 'Média',
-    upvotes: 22,
-    comments: 8,
-    status: 'approved',
-  },
-  {
-    id: 'q-1035',
-    code: '#Q-1035',
-    title: 'Análise de complexidade média do Quickselect aleatorizado com particionamento mediana de três',
-    authorHandle: '@prof_dijkstra',
-    openedAgo: 'há 7 horas',
-    subject: 'Algoritmos e Dados',
-    department: 'Computação',
-    difficulty: 'Difícil',
-    upvotes: 31,
-    comments: 12,
-    status: 'revision-req',
-  },
-  {
-    id: 'q-1028',
-    code: '#Q-1028',
-    title: 'Cálculo do momento de dipolo elétrico em uma distribuição discreta arbitrária de cargas',
-    authorHandle: '@dr_faraday',
-    openedAgo: 'há 11 horas',
-    subject: 'Eletromagnetismo',
-    department: 'Física',
-    difficulty: 'Fácil',
-    upvotes: 9,
-    comments: 2,
-    status: 'approved',
-  },
-  {
-    id: 'q-1014',
-    code: '#Q-1014',
-    title: 'Demonstração do teorema de Cayley-Hamilton aplicado a matrizes nilpotentes 3×3 não diagonalizáveis',
-    authorHandle: '@prof_galois',
-    openedAgo: 'há 1 dia',
-    subject: 'Álgebra Linear',
-    department: 'Matemática',
-    difficulty: 'Média',
-    upvotes: 18,
-    comments: 4,
-    status: 'approved',
-  },
-];
+import { catchError, forkJoin, of } from 'rxjs';
+import { DashboardQuestionDTO, DashboardService } from './dashboard.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -103,6 +46,7 @@ const INITIAL_QUESTIONS: readonly QuestionSummary[] = [
 })
 export class Dashboard implements OnInit {
   private readonly goalsService = inject(GoalsService);
+  private readonly dashboardService = inject(DashboardService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
@@ -126,7 +70,24 @@ export class Dashboard implements OnInit {
     () => this.goalsSummary()?.streak.completedToday ?? false,
   );
 
-  protected readonly questions = signal<readonly QuestionSummary[]>(INITIAL_QUESTIONS);
+  protected readonly questions = signal<readonly QuestionSummary[]>([]);
+  protected readonly openQueueCount = computed(
+    () => this.questions().filter((q) => q.status !== 'approved').length,
+  );
+
+  protected readonly draftCount = signal(0);
+
+  protected readonly approvedCount = computed(
+    () => this.questions().filter((q) => q.status === 'approved').length,
+  );
+
+  protected readonly needsRevisionCount = computed(
+    () => this.questions().filter((q) => q.status === 'needs-review').length,
+  );
+
+  protected readonly rejectedCount = computed(
+    () => this.questions().filter((q) => q.status === 'revision-req').length,
+  );
   protected readonly searchQuery = signal('');
   protected readonly activeFilter = signal<FeedFilterTab>('all');
   protected readonly sortBy = signal<FeedSortOption>('newest');
@@ -154,9 +115,22 @@ export class Dashboard implements OnInit {
             this.goalsLoadFailed.set(true);
           },
         });
+
+      forkJoin({
+        questions: this.dashboardService.getQuestions().pipe(catchError(() => of([]))),
+        subjects: this.dashboardService.getSubjects().pipe(catchError(() => of([]))),
+      })
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe(({ questions, subjects }) => {
+          const subjectMap = new Map(subjects.map((s) => [s.id, s.name]));
+          const mapped = questions
+            .filter((q) => q.questionStatus !== 'DRAFT')
+            .map((q) => this.mapQuestion(q, subjectMap));
+          this.questions.set(mapped);
+          this.draftCount.set(questions.filter((q) => q.questionStatus === 'DRAFT').length);
+        });
     }
   }
-
   protected readonly departments = computed(() =>
     Array.from(new Set(this.questions().map((item) => item.department))),
   );
@@ -214,5 +188,35 @@ export class Dashboard implements OnInit {
       }),
     );
   }
-}
 
+  private mapQuestion(dto: DashboardQuestionDTO, subjectMap: Map<number, string>): QuestionSummary {
+    const subjectName = subjectMap.get(dto.subjectId) ?? `Disciplina #${dto.subjectId}`;
+    const status: QuestionStatus =
+      dto.questionStatus === 'APPROVED'
+        ? 'approved'
+        : dto.questionStatus === 'REJECT'
+          ? 'revision-req'
+          : 'needs-review';
+
+    const difficulty =
+      dto.questionDifficulty === 'EASY'
+        ? 'Fácil'
+        : dto.questionDifficulty === 'HARD'
+          ? 'Difícil'
+          : 'Média';
+
+    return {
+      id: String(dto.id),
+      code: `#Q-${dto.id}`,
+      title: dto.enunciation,
+      authorHandle: dto.authorName || 'Docente',
+      openedAgo: 'No banco de questões',
+      subject: subjectName,
+      department: subjectName,
+      difficulty,
+      upvotes: 0,
+      comments: 0,
+      status,
+    };
+  }
+}

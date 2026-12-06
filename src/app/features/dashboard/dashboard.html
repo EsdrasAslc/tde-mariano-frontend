@@ -9,7 +9,12 @@
         [completed]="dailyCompleted()"
       />
 
-      <app-metrics-summary />
+      <app-metrics-summary
+        [approvedQuestions]="approvedCount()"
+        [needsRevisionQuestions]="needsRevisionCount()"
+        [rejectedQuestions]="rejectedCount()"
+        [draftQuestions]="draftCount()"
+      />
 
       <section class="box feed-panel" aria-label="Discussões e revisões de questões">
         <app-feed-filter-bar
@@ -17,7 +22,7 @@
           [(sortBy)]="sortBy"
           [(selectedDepartment)]="selectedDepartment"
           [departments]="departments()"
-          [openQueueCount]="28"
+          [openQueueCount]="openQueueCount()"
         />
 
         <div class="feed-list">
