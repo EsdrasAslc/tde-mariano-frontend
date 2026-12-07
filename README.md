@@ -1,82 +1,105 @@
-# AcademiaBank Management System — Frontend (`tde-mariano-front`)
+# AcademiaBank Management System — Front-end (`tde-mariano-front`)
 
-Interface web do **AcademiaBank Management System**, desenvolvida em **Angular 22** como parte do projeto TDE. O design utiliza a paleta e os padrões visuais **Primer Light Classic**, priorizando legibilidade, consistência de tokens globais e acessibilidade (WCAG AA).
+Interface web do **AcademiaBank Management System**, desenvolvida em **Angular 22** com **RxJS**, **Signals**, **Standalone Components** e **SSR**. O design segue o sistema visual **Primer Light Classic**, priorizando legibilidade, consistência de tokens globais e acessibilidade (**WCAG AA**).
+
+---
 
 ## Tecnologias
 
-- **Angular 22** (Standalone Components, Signals, Native Control Flow, `NgOptimizedImage`, SSR)
-- **TypeScript 6**
-- **CSS Global com Design Tokens** (`Primer Light Classic`)
+- **Angular 22** (Standalone Components, Signals, `input()`/`output()`, Native Control Flow `@if`/`@for`/`@switch`, `NgOptimizedImage`, SSR)
+- **RxJS 7.8** (`HttpClient`, `BehaviorSubject`, `switchMap`, `forkJoin`, `takeUntilDestroyed`, interceptors funcionais)
+- **TypeScript 6** (modo estrito)
+- **CSS Global com Design Tokens** (`Primer Light Classic` em `src/styles.css`)
 - **Tipografia & Ícones**: `Inter`, `JetBrains Mono` e `Material Symbols Outlined`
-- **Vitest** para testes unitários
+- **Vitest** para testes unitários (`ng test`)
+
+---
 
 ## Estrutura do Projeto
 
 ```text
-.
+front-end/
 ├── public/
-│   └── images/
-│       ├── academiabank-emblem.svg   # Emblema institucional do AcademiaBank
-│       └── university-library.png    # Imagem do painel visual da tela de login
+│   └── images/                        # Emblema, avatares e assets estáticos
 ├── src/
 │   ├── app/
-│   │   ├── components/
-│   │   │   └── footer/               # Rodapé institucional reutilizável
+│   │   ├── components/                # Componentes compartilhados (header, footer, card-box, question-list-item)
+│   │   ├── core/
+│   │   │   └── auth/                  # AuthService, authInterceptor (JWT + refresh) e role.guards.ts
 │   │   ├── features/
-│   │   │   └── auth/
-│   │   │       └── login/            # Tela de login (Split Layout)
-│   │   ├── app.routes.ts             # Rotas com lazy loading (/login)
-│   │   └── app.ts                    # Componente raiz
-│   ├── index.html                    # Fontes Google e metadados
-│   └── styles.css                    # CSS global (tokens e primitivos Primer Light Classic)
+│   │   │   ├── admin/                 # Painel exclusivo do ADMIN (Cursos, Coordenadores, Disciplinas, Perfis)
+│   │   │   ├── auth/                  # Login (split layout) e aceite de convite (/invite/:token)
+│   │   │   ├── coordinator/           # Portal do Coordenador (revisão de provas, avisos/prazos, gestão do curso)
+│   │   │   ├── dashboard/             # Fórum Acadêmico, métricas e banner de contribuição diária
+│   │   │   ├── exam-assembly/         # Montagem de provas
+│   │   │   ├── notifications/         # Central de notificações
+│   │   │   ├── profile/               # Perfil público, conta e streak/missões
+│   │   │   ├── question-repository/   # Repositório de questões e leitor/avaliação detalhada
+│   │   │   └── question-studio/       # Estúdio de autoria de questões (Markdown/LaTeX, alternativas, taxonomia)
+│   │   ├── app.config.ts              # Router, Hydration e provideHttpClient(withFetch, withInterceptors)
+│   │   ├── app.routes.ts              # Rotas lazy-loaded protegidas por guards de perfil
+│   │   └── app.ts                     # Componente raiz
+│   ├── index.html                     # Fontes Google e metadados
+│   └── styles.css                     # Tokens globais e primitivos Primer Light Classic
+├── proxy.conf.mjs                     # Proxy de /api/* para o back-end (Docker e execução local)
 ├── angular.json
 └── package.json
 ```
 
-## Design System (`Primer Light Classic`)
+---
 
-Todos os tokens base e classes reutilizáveis estão centralizados em `src/styles.css`:
+## Autenticação, Proxy e Guards
 
-- **Superfícies**: `--color-surface` (`#f7f9ff`), `--color-surface-container-lowest` (`#ffffff`), `--color-surface-container-low` (`#f0f4fc`)
-- **Texto**: `--color-on-surface` (`#171c22`), `--color-on-surface-variant` (`#424753`), `--color-fg-subtle` (`#6e7781`)
-- **Bordas**: `--color-border-default` (`#d0d7de`), `--color-border-subtle` (`#eaecef`), `--color-outline-variant` (`#c2c6d6`)
-- **Ações e Estados**: primário (`#0051ae` / `#0969da`), ação principal (`#1f883d` / `#1a7f37`), alerta (`#9a6700`) e erro (`#cf222e`)
-- **Primitivos globais**: tipografia (`.text-headline-*`, `.text-body-*`, `.text-label-*`, `.text-code-*`), formulários (`.form-group`, `.form-label`, `.form-input`, `.form-checkbox`), botões (`.btn`, `.btn-primary`, `.btn-default`, `.btn-danger`), cards (`.box`), badges (`.badge-success`) e avisos (`.flash-*`).
+- **Proxy de API ([proxy.conf.mjs](proxy.conf.mjs)):** redireciona `/api/*` para `http://backend:8080` dentro do Docker ou `http://localhost:8080` localmente, removendo o prefixo `/api` (espelhando o Nginx Gateway).
+- **Interceptor ([auth.interceptor.ts](src/app/core/auth/auth.interceptor.ts)):** anexa automaticamente `Authorization: Bearer <token>` nas requisições autenticadas e realiza renovação transparente via `POST /api/auth/refresh` quando recebe `401`.
+- **Guards por perfil ([role.guards.ts](src/app/core/auth/role.guards.ts)):**
+  - `adminGuard`: restringe `/admin/**` exclusivamente ao perfil `ADMIN` (`roleId = 1`).
+  - `nonAdminGuard`: impede o `ADMIN` de acessar telas operacionais, redirecionando-o para `/admin/courses`.
+  - `coordinatorGuard`: restringe `/coordinator/**` ao perfil `COORDENADOR` (`roleId = 2`).
+
+---
 
 ## Rotas Disponíveis
 
-| Rota | Componente | Descrição |
+| Rota | Guard | Descrição |
 | --- | --- | --- |
-| `/login` | `Login` (lazy-loaded) | Tela de autenticação *Sign In - AcademiaBank (Split Layout)* |
-| `/` | Redireciona para `/login` | Rota padrão |
+| `/login` | Público | Tela de autenticação (*Sign In - AcademiaBank*) com validação de JWT e redirecionamento por `roleId` |
+| `/invite/:token` | Público | Aceite de convite e cadastro docente/coordenador |
+| `/admin/courses` | `adminGuard` | Gestão de Cursos Acadêmicos |
+| `/admin/coordinators` | `adminGuard` | Alocação de Coordenadores e Links de Convite |
+| `/admin/subjects` | `adminGuard` | Disciplinas Globais e Matriz Curricular |
+| `/admin/profiles` | `adminGuard` | Perfis do Sistema (edição em lote com modal de confirmação) e Exclusão de Contas |
+| `/dashboard` | `nonAdminGuard` | Fórum Acadêmico e feed de atividades |
+| `/question-repository` | `nonAdminGuard` | Repositório de questões e visualização/avaliação (`/question-repository/question/:id`) |
+| `/question-studio` | `nonAdminGuard` | Estúdio de criação/edição de questões (Markdown/LaTeX) |
+| `/exam-assembly` | `nonAdminGuard` | Montagem de provas |
+| `/notifications` | `nonAdminGuard` | Central de notificações |
+| `/profile` e `/profile/streak` | `nonAdminGuard` | Perfil público, conta e ofensiva (*streaks*/missões) |
+| `/coordinator/exams-review` | `coordinatorGuard` | Fila de revisão de provas |
+| `/coordinator/announcements-deadlines` | `coordinatorGuard` | Avisos e prazos acadêmicos |
+| `/coordinator/course-settings` | `coordinatorGuard` | Gestão do curso |
 
-## Pré-requisitos
+---
 
-- **Node.js** 22+
-- **npm** 10+
+## Pré-requisitos e Execução
 
-## Como Executar
-
-1. Instale as dependências:
+- **Node.js** 22+ e **npm** 10+ (ou execução via container `dev-frontend` no `infra/docker-compose.yml`).
 
 ```bash
-npm install
-```
-
-2. Inicie o servidor de desenvolvimento:
-
-```bash
+npm ci
 npm start
 ```
 
-Acesse `http://localhost:4200/` no navegador.
+Acesse `http://localhost:4200/` (ou `http://localhost/` via Nginx Gateway).
+
+---
 
 ## Scripts Úteis
 
 | Comando | Descrição |
 | --- | --- |
-| `npm start` | Inicia o servidor de desenvolvimento (`ng serve`) |
-| `npm run build` | Compila a aplicação para produção (browser + SSR) em `dist/` |
+| `npm start` | Inicia o servidor de desenvolvimento (`ng serve`) com proxy `/api` |
+| `npm run build` | Compila a aplicação (browser + SSR) em `dist/` |
 | `npm run watch` | Compila em modo desenvolvimento com rebuild automático |
 | `npm test` | Executa os testes unitários com Vitest (`ng test`) |
 | `npm run serve:ssr:tde-mariano-front` | Executa o servidor SSR compilado em `dist/` |
