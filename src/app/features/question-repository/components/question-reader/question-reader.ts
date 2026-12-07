@@ -122,7 +122,7 @@ export class QuestionReader {
     }
     const user = this.authService.currentUser();
     if (!user) {
-      return true;
+      return false;
     }
     const isFaculty =
       user.roleId === ROLE_IDS.PROFESSOR || user.roleId === ROLE_IDS.COORDENADOR;
