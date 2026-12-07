@@ -17,7 +17,7 @@
             </a>
 
             <div class="strip-path text-code-sm">
-              <span>{{ course()?.slug || 'curso' }}</span>
+              <span>banco-de-questoes</span>
               <span aria-hidden="true">/</span>
               <span>{{ subject()?.slug || 'disciplina' }}</span>
               <span aria-hidden="true">/</span>
@@ -53,9 +53,6 @@
           <!-- 1. Clean Question Header -->
           <header class="reader-header">
             <div class="header-badges">
-              @if (course(); as c) {
-                <span class="badge-pill badge-neutral text-label-sm">{{ c.name }}</span>
-              }
               @if (subject(); as s) {
                 <span class="badge-pill badge-primary text-label-sm">
                   {{ s.code }} • {{ s.name }}

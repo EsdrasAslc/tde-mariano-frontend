@@ -95,7 +95,7 @@ export interface RepositoryQuestionItem {
 
 export interface DirectoryBreadcrumbItem {
   readonly label: string;
-  readonly level: 'root' | 'course' | 'subject' | 'subtopic';
+  readonly level: 'root' | 'subject' | 'subtopic';
   readonly id?: string;
 }
 
@@ -104,7 +104,7 @@ export interface DirectoryRowView {
   readonly slug: string;
   readonly name: string;
   readonly code?: string;
-  readonly level: 'course' | 'subject' | 'subtopic';
+  readonly level: 'subject' | 'subtopic';
   readonly latestQuestionId: number | null;
   readonly latestQuestionLabel: string;
   readonly pendingCount: number;

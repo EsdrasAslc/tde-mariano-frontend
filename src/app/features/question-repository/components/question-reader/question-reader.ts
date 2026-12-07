@@ -36,14 +36,12 @@ export class QuestionReader {
   private readonly folderQuery = toSignal(
     this.route.queryParamMap.pipe(
       map((params) => ({
-        courseId: params.get('course'),
         subjectId: params.get('subject'),
         subtopicId: params.get('subtopic'),
       })),
     ),
     {
       initialValue: {
-        courseId: this.route.snapshot.queryParamMap.get('course'),
         subjectId: this.route.snapshot.queryParamMap.get('subject'),
         subtopicId: this.route.snapshot.queryParamMap.get('subtopic'),
       },
@@ -58,11 +56,6 @@ export class QuestionReader {
     return this.store.getQuestionById(id);
   });
 
-  protected readonly course = computed(() => {
-    const q = this.question();
-    return q ? (this.store.courses().find((c) => c.id === q.courseId) ?? null) : null;
-  });
-
   protected readonly subject = computed(() => {
     const q = this.question();
     return q ? (this.store.subjects().find((s) => s.id === q.subjectId) ?? null) : null;
@@ -74,9 +67,8 @@ export class QuestionReader {
   });
 
   protected readonly siblingQuestions = computed<readonly RepositoryQuestionItem[]>(() => {
-    const { courseId, subjectId, subtopicId } = this.folderQuery();
+    const { subjectId, subtopicId } = this.folderQuery();
     let list = this.store.questions();
-    if (courseId) list = list.filter((q) => q.courseId === courseId);
     if (subjectId) list = list.filter((q) => q.subjectId === subjectId);
     if (subtopicId) list = list.filter((q) => q.subtopicId === subtopicId);
     return list;
@@ -138,9 +130,8 @@ export class QuestionReader {
   });
 
   protected readonly backQueryParams = computed(() => {
-    const { courseId, subjectId, subtopicId } = this.folderQuery();
+    const { subjectId, subtopicId } = this.folderQuery();
     const params: Record<string, string> = {};
-    if (courseId) params['course'] = courseId;
     if (subjectId) params['subject'] = subjectId;
     if (subtopicId) params['subtopic'] = subtopicId;
     return params;

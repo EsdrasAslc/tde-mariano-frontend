@@ -36,24 +36,17 @@ export class QuestionRepository {
   private readonly pathState = toSignal(
     this.route.queryParamMap.pipe(
       map((params) => ({
-        courseId: params.get('course'),
         subjectId: params.get('subject'),
         subtopicId: params.get('subtopic'),
       })),
     ),
     {
       initialValue: {
-        courseId: this.route.snapshot.queryParamMap.get('course'),
         subjectId: this.route.snapshot.queryParamMap.get('subject'),
         subtopicId: this.route.snapshot.queryParamMap.get('subtopic'),
       },
     },
   );
-
-  protected readonly currentCourse = computed(() => {
-    const id = this.pathState().courseId;
-    return id ? (this.store.courses().find((c) => c.id === id) ?? null) : null;
-  });
 
   protected readonly currentSubject = computed(() => {
     const id = this.pathState().subjectId;
@@ -65,22 +58,17 @@ export class QuestionRepository {
     return id ? (this.store.subtopics().find((st) => st.id === id) ?? null) : null;
   });
 
-  protected readonly currentLevel = computed<'root' | 'course' | 'subject' | 'subtopic'>(() => {
+  protected readonly currentLevel = computed<'root' | 'subject' | 'subtopic'>(() => {
     if (this.currentSubtopic()) return 'subtopic';
     if (this.currentSubject()) return 'subject';
-    if (this.currentCourse()) return 'course';
     return 'root';
   });
 
   protected readonly breadcrumbs = computed<readonly DirectoryBreadcrumbItem[]>(() => {
     const items: DirectoryBreadcrumbItem[] = [{ label: 'banco-de-questoes', level: 'root' }];
-    const course = this.currentCourse();
     const subject = this.currentSubject();
     const subtopic = this.currentSubtopic();
 
-    if (course) {
-      items.push({ label: course.slug, level: 'course', id: course.id });
-    }
     if (subject) {
       items.push({ label: subject.slug, level: 'subject', id: subject.id });
     }
@@ -98,43 +86,22 @@ export class QuestionRepository {
     let rows: DirectoryRowView[] = [];
 
     if (level === 'root') {
-      rows = this.store.courses().map((course) => {
-        const scoped = questions.filter((q) => q.courseId === course.id);
+      rows = this.store.subjects().map((subject) => {
+        const scoped = questions.filter((q) => q.subjectId === subject.id);
         const latest = scoped[0] ?? null;
         return {
-          id: course.id,
-          slug: `${course.slug}/`,
-          name: course.name,
-          code: course.code,
-          level: 'course',
+          id: subject.id,
+          slug: `${subject.slug}/`,
+          name: subject.name,
+          code: subject.code,
+          level: 'subject',
           latestQuestionId: latest?.id ?? null,
           latestQuestionLabel: latest ? `${latest.uid} ${latest.title}` : 'Nenhuma questão ainda',
           pendingCount: scoped.filter((q) => q.status !== 'approved').length,
           approvedCount: scoped.filter((q) => q.status === 'approved').length,
-          updatedLabel: course.updatedLabel,
+          updatedLabel: subject.updatedLabel,
         };
       });
-    } else if (level === 'course') {
-      const courseId = this.currentCourse()!.id;
-      rows = this.store
-        .subjects()
-        .filter((s) => s.courseId === courseId)
-        .map((subject) => {
-          const scoped = questions.filter((q) => q.subjectId === subject.id);
-          const latest = scoped[0] ?? null;
-          return {
-            id: subject.id,
-            slug: `${subject.slug}/`,
-            name: subject.name,
-            code: subject.code,
-            level: 'subject',
-            latestQuestionId: latest?.id ?? null,
-            latestQuestionLabel: latest ? `${latest.uid} ${latest.title}` : 'Nenhuma questão ainda',
-            pendingCount: scoped.filter((q) => q.status !== 'approved').length,
-            approvedCount: scoped.filter((q) => q.status === 'approved').length,
-            updatedLabel: subject.updatedLabel,
-          };
-        });
     } else if (level === 'subject') {
       const subjectId = this.currentSubject()!.id;
       rows = this.store
@@ -170,12 +137,9 @@ export class QuestionRepository {
   });
 
   protected readonly scopedQuestions = computed<readonly RepositoryQuestionItem[]>(() => {
-    const { courseId, subjectId, subtopicId } = this.pathState();
+    const { subjectId, subtopicId } = this.pathState();
     let list = this.store.questions();
 
-    if (courseId) {
-      list = list.filter((q) => q.courseId === courseId);
-    }
     if (subjectId) {
       list = list.filter((q) => q.subjectId === subjectId);
     }
@@ -221,68 +185,53 @@ export class QuestionRepository {
   });
 
   protected readonly currentQueryParams = computed(() => {
-    const { courseId, subjectId, subtopicId } = this.pathState();
+    const { subjectId, subtopicId } = this.pathState();
     const params: Record<string, string> = {};
-    if (courseId) params['course'] = courseId;
     if (subjectId) params['subject'] = subjectId;
     if (subtopicId) params['subtopic'] = subtopicId;
     return params;
   });
 
   protected navigateToBreadcrumb(item: DirectoryBreadcrumbItem): void {
-    const { courseId, subjectId } = this.pathState();
+    const { subjectId } = this.pathState();
     if (item.level === 'root') {
       void this.router.navigate(['/question-repository']);
       return;
     }
-    if (item.level === 'course' && item.id) {
-      void this.router.navigate(['/question-repository'], {
-        queryParams: { course: item.id },
-      });
-      return;
-    }
     if (item.level === 'subject' && item.id) {
       void this.router.navigate(['/question-repository'], {
-        queryParams: { course: courseId, subject: item.id },
+        queryParams: { subject: item.id },
       });
       return;
     }
     if (item.level === 'subtopic' && item.id) {
       void this.router.navigate(['/question-repository'], {
-        queryParams: { course: courseId, subject: subjectId, subtopic: item.id },
+        queryParams: { subject: subjectId, subtopic: item.id },
       });
     }
   }
 
   protected navigateUp(): void {
     const level = this.currentLevel();
-    const { courseId, subjectId } = this.pathState();
+    const { subjectId } = this.pathState();
     if (level === 'subtopic') {
       void this.router.navigate(['/question-repository'], {
-        queryParams: { course: courseId, subject: subjectId },
+        queryParams: { subject: subjectId },
       });
     } else if (level === 'subject') {
-      void this.router.navigate(['/question-repository'], {
-        queryParams: { course: courseId },
-      });
-    } else if (level === 'course') {
       void this.router.navigate(['/question-repository']);
     }
   }
 
   protected openDirectory(row: DirectoryRowView): void {
-    const { courseId, subjectId } = this.pathState();
-    if (row.level === 'course') {
+    const { subjectId } = this.pathState();
+    if (row.level === 'subject') {
       void this.router.navigate(['/question-repository'], {
-        queryParams: { course: row.id },
-      });
-    } else if (row.level === 'subject') {
-      void this.router.navigate(['/question-repository'], {
-        queryParams: { course: courseId, subject: row.id },
+        queryParams: { subject: row.id },
       });
     } else if (row.level === 'subtopic') {
       void this.router.navigate(['/question-repository'], {
-        queryParams: { course: courseId, subject: subjectId, subtopic: row.id },
+        queryParams: { subject: subjectId, subtopic: row.id },
       });
     }
   }
