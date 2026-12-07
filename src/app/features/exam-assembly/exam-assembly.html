@@ -1,0 +1,777 @@
+<div class="exam-page">
+  <app-header activeTab="exam-assembly" (searchChange)="onHeaderSearch($event)" />
+
+  <main class="exam-main">
+    <div class="exam-container">
+      <!-- Barra superior: Título + Minhas Provas -->
+      <div class="exam-top-bar">
+        <div class="top-title-group">
+          <h1 class="text-headline-md">Montagem de Provas</h1>
+          @if (examId(); as id) {
+            <span class="exam-id-pill text-code-sm">Prova #{{ id }}</span>
+          }
+        </div>
+
+        <div class="top-actions">
+          <button type="button" class="btn btn-default top-btn text-label-sm" (click)="onStartNewExam()">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            <span>Nova Prova</span>
+          </button>
+
+          <div class="my-exams-wrap">
+            <button
+              type="button"
+              class="btn btn-default top-btn text-label-sm"
+              [attr.aria-expanded]="myExamsOpen()"
+              (click)="myExamsOpen.set(!myExamsOpen())"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">folder_open</span>
+              <span>Minhas Provas</span>
+              <span class="count-chip text-code-sm">{{ myExams().length }}</span>
+            </button>
+
+            @if (myExamsOpen()) {
+              <div class="my-exams-popover" role="dialog" aria-label="Minhas provas salvas">
+                <div class="popover-header">
+                  <span class="text-label-md">Minhas Provas no Servidor</span>
+                  <button
+                    type="button"
+                    class="btn-icon"
+                    aria-label="Fechar lista"
+                    (click)="myExamsOpen.set(false)"
+                  >
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                  </button>
+                </div>
+
+                @if (myExams().length === 0) {
+                  <p class="popover-empty text-body-sm text-muted">
+                    Nenhuma prova salva ainda. Monte o espelho e clique em "Salvar Rascunho".
+                  </p>
+                } @else {
+                  <div class="popover-list">
+                    @for (item of myExams(); track item.id) {
+                      <button
+                        type="button"
+                        class="saved-exam-row"
+                        [class.is-active]="examId() === item.id"
+                        (click)="onLoadSavedExam(item.id)"
+                      >
+                        <span class="saved-exam-title text-label-sm">
+                          <span class="text-code-sm">#{{ item.id }}</span>
+                          <span>{{ item.subjectName || 'Disciplina' }} ({{ item.examType }})</span>
+                        </span>
+                        <span class="saved-exam-meta text-body-sm text-muted">
+                          {{ item.cohort || 'Sem turma' }} • {{ item.questionCount }} questão(ões) •
+                          Máx: {{ item.maxScore }} pts • {{ examStatusLabel(item.status) }}
+                        </span>
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+
+      <!-- 1. Faixa de Configuração da Prova -->
+      <section class="box config-ribbon" aria-label="Configurações da avaliação">
+        @if (isLoadingCatalog()) {
+          <div class="skeleton-ribbon" aria-hidden="true">
+            <div class="skeleton-box"></div>
+            <div class="skeleton-box skeleton-box--wide"></div>
+            <div class="skeleton-box"></div>
+            <div class="skeleton-box"></div>
+          </div>
+        } @else {
+          <div class="config-fields">
+            <div class="config-field config-field--course">
+              <label class="config-label text-label-sm" for="course-select">
+                <span class="material-symbols-outlined label-icon" aria-hidden="true">menu_book</span>
+                <span>Disciplina / Curso</span>
+              </label>
+              <div class="select-wrap">
+                <select
+                  id="course-select"
+                  class="config-select text-body-sm"
+                  [value]="selectedCatalogKey()"
+                  [disabled]="isLocked() || catalog().length === 0"
+                  (change)="onCatalogChange($event)"
+                >
+                  @if (catalog().length === 0) {
+                    <option value="">Nenhuma disciplina vinculada a curso</option>
+                  } @else {
+                    @for (item of catalog(); track item.courseId + ':' + item.subjectId) {
+                      <option
+                        [value]="item.courseId + ':' + item.subjectId"
+                        [selected]="(item.courseId + ':' + item.subjectId) === selectedCatalogKey()"
+                      >
+                        {{ item.subjectName }} — {{ item.courseName }}
+                      </option>
+                    }
+                  }
+                </select>
+                <span class="material-symbols-outlined select-arrow" aria-hidden="true">
+                  expand_more
+                </span>
+              </div>
+            </div>
+
+            <div class="config-field config-field--cohort">
+              <label class="config-label text-label-sm" for="cohort-field">
+                <span class="material-symbols-outlined label-icon" aria-hidden="true">group</span>
+                <span>Turma / Código</span>
+              </label>
+              <input
+                id="cohort-field"
+                type="text"
+                class="config-input text-code-sm"
+                placeholder="Ex: ENG-2026-A"
+                [value]="config().cohort"
+                [disabled]="isLocked()"
+                (input)="onCohortInput($event)"
+              />
+            </div>
+
+            <div class="config-field config-field--type">
+              <label class="config-label text-label-sm" for="exam-type-select">
+                <span class="material-symbols-outlined label-icon" aria-hidden="true">quiz</span>
+                <span>Tipo</span>
+              </label>
+              <div class="select-wrap">
+                <select
+                  id="exam-type-select"
+                  class="config-select text-body-sm"
+                  [value]="config().examType"
+                  [disabled]="isLocked()"
+                  (change)="onExamTypeChange($event)"
+                >
+                  @for (opt of examTypeOptions; track opt.value) {
+                    <option [value]="opt.value" [selected]="opt.value === config().examType">
+                      {{ opt.label }}
+                    </option>
+                  }
+                </select>
+                <span class="material-symbols-outlined select-arrow" aria-hidden="true">
+                  expand_more
+                </span>
+              </div>
+            </div>
+
+            <div class="config-field config-field--max">
+              <label class="config-label text-label-sm" for="max-score-input">
+                <span class="material-symbols-outlined label-icon" aria-hidden="true">grade</span>
+                <span>Nota Máxima</span>
+              </label>
+              <input
+                id="max-score-input"
+                type="number"
+                step="0.5"
+                min="1"
+                max="999.99"
+                class="config-input config-input--score text-code-sm"
+                [value]="config().maxScore"
+                [disabled]="isLocked()"
+                (input)="onMaxScoreChange($event)"
+              />
+            </div>
+
+            <div class="config-field config-field--shift">
+              <label class="config-label text-label-sm" for="shift-select">
+                <span class="material-symbols-outlined label-icon" aria-hidden="true">schedule</span>
+                <span>Turno</span>
+              </label>
+              <div class="select-wrap">
+                <select
+                  id="shift-select"
+                  class="config-select text-body-sm"
+                  [value]="config().shift"
+                  [disabled]="isLocked()"
+                  (change)="onShiftChange($event)"
+                >
+                  @for (shift of shiftOptions; track shift) {
+                    <option [value]="shift" [selected]="shift === config().shift">
+                      {{ shift }}
+                    </option>
+                  }
+                </select>
+                <span class="material-symbols-outlined select-arrow" aria-hidden="true">
+                  expand_more
+                </span>
+              </div>
+            </div>
+
+            <div class="config-field config-field--date">
+              <label class="config-label text-label-sm" for="date-input">
+                <span class="material-symbols-outlined label-icon" aria-hidden="true">
+                  calendar_month
+                </span>
+                <span>Data Prevista</span>
+              </label>
+              <input
+                id="date-input"
+                type="date"
+                class="config-input text-code-sm"
+                [value]="config().targetDate"
+                [disabled]="isLocked()"
+                (change)="onDateChange($event)"
+              />
+            </div>
+          </div>
+
+          <div class="mode-indicator-wrap">
+            @if (isLocked()) {
+              <span class="mode-pill mode-pill--locked text-label-sm">
+                <span class="material-symbols-outlined mode-icon" aria-hidden="true">lock</span>
+                <span>Enviada à Coordenação</span>
+              </span>
+            } @else if (isDirty()) {
+              <span class="mode-pill text-label-sm">
+                <span class="ping-dot" aria-hidden="true"></span>
+                <span>Alterações não salvas</span>
+              </span>
+            } @else {
+              <span class="mode-pill mode-pill--saved text-label-sm">
+                <span class="material-symbols-outlined mode-icon" aria-hidden="true">
+                  check_circle
+                </span>
+                <span>{{ examId() ? 'Rascunho Salvo' : 'Pronto' }}</span>
+              </span>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- 2. Split-Pane Workbench -->
+      <div class="workbench-grid">
+        <!-- COLUNA ESQUERDA: Cofre de Questões separado por status -->
+        <section class="box vault-panel" aria-labelledby="vault-heading">
+          <div class="panel-header panel-header--stacked">
+            <div class="panel-header-top">
+              <div class="panel-title-group">
+                <span class="material-symbols-outlined panel-icon-primary" aria-hidden="true">
+                  inventory_2
+                </span>
+                <h2 id="vault-heading" class="text-headline-sm">Cofre de Questões</h2>
+              </div>
+              <span class="counter-badge text-label-sm">
+                {{ filteredVaultQuestions().length }} exibida(s)
+              </span>
+            </div>
+
+            <!-- 3 Abas separadas por status -->
+            <div class="vault-status-tabs" role="tablist" aria-label="Status das questões no cofre">
+              <button
+                type="button"
+                role="tab"
+                class="vault-tab text-label-sm"
+                [class.is-active]="activeVaultTab() === 'approved'"
+                [attr.aria-selected]="activeVaultTab() === 'approved'"
+                (click)="selectVaultTab('approved')"
+              >
+                <span class="tab-dot tab-dot--approved" aria-hidden="true"></span>
+                <span>Aprovadas</span>
+                <span class="tab-count text-code-sm">{{ vaultCounts().approved }}</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                class="vault-tab text-label-sm"
+                [class.is-active]="activeVaultTab() === 'reject'"
+                [attr.aria-selected]="activeVaultTab() === 'reject'"
+                (click)="selectVaultTab('reject')"
+              >
+                <span class="tab-dot tab-dot--reject" aria-hidden="true"></span>
+                <span>Retorno p/ Correção</span>
+                <span class="tab-count text-code-sm">{{ vaultCounts().reject }}</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                class="vault-tab text-label-sm"
+                [class.is-active]="activeVaultTab() === 'await_revision'"
+                [attr.aria-selected]="activeVaultTab() === 'await_revision'"
+                (click)="selectVaultTab('await_revision')"
+              >
+                <span class="tab-dot tab-dot--pending" aria-hidden="true"></span>
+                <span>A Avaliar</span>
+                <span class="tab-count text-code-sm">{{ vaultCounts().await_revision }}</span>
+              </button>
+            </div>
+
+            <div class="vault-filters">
+              <div class="vault-search-wrap">
+                <span class="material-symbols-outlined search-icon" aria-hidden="true">search</span>
+                <label class="sr-only" for="vault-search-input">Buscar questões</label>
+                <input
+                  id="vault-search-input"
+                  type="text"
+                  class="vault-search-input text-body-sm"
+                  placeholder="Buscar por título, código ou subtópico..."
+                  [value]="searchQuery()"
+                  (input)="onSearchInput($event)"
+                />
+              </div>
+
+              <div class="vault-selects">
+                <label class="sr-only" for="vault-topic-filter">Filtrar por subtópico</label>
+                <select
+                  id="vault-topic-filter"
+                  class="vault-select text-label-sm"
+                  [value]="selectedTopic()"
+                  (change)="onTopicChange($event)"
+                >
+                  @for (topic of topicOptions(); track topic) {
+                    <option [value]="topic" [selected]="topic === selectedTopic()">
+                      Subtópico: {{ topic }}
+                    </option>
+                  }
+                </select>
+
+                <label class="sr-only" for="vault-diff-filter">Filtrar por dificuldade</label>
+                <select
+                  id="vault-diff-filter"
+                  class="vault-select text-label-sm"
+                  [value]="selectedDifficulty()"
+                  (change)="onDifficultyChange($event)"
+                >
+                  <option value="all">Dif: Qualquer</option>
+                  <option value="easy">Fácil</option>
+                  <option value="medium">Média</option>
+                  <option value="hard">Difícil</option>
+                  <option value="challenging">Desafiadora</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- Lista de Questões do Cofre -->
+          <div class="vault-list">
+            @if (isLoadingVault()) {
+              <div class="skeleton-list" aria-hidden="true">
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+                <div class="skeleton-card"></div>
+              </div>
+            } @else if (paginatedVaultQuestions().length === 0) {
+              <div class="empty-state text-body-sm text-muted">
+                Nenhuma questão com status
+                <strong>{{ vaultStatusLabel(activeVaultTab()) }}</strong> encontrada para esta
+                disciplina e filtros.
+              </div>
+            } @else {
+              @for (q of paginatedVaultQuestions(); track q.id) {
+                <article class="vault-card">
+                  <div class="vault-card-top">
+                    <div class="vault-card-info">
+                      <span
+                        class="material-symbols-outlined vault-status-icon"
+                        [class.is-approved]="q.status === 'approved'"
+                        [class.is-reject]="q.status === 'reject'"
+                        [class.is-pending]="q.status === 'await_revision'"
+                        aria-hidden="true"
+                      >
+                        {{
+                          q.status === 'approved'
+                            ? 'check_circle'
+                            : q.status === 'reject'
+                              ? 'assignment_return'
+                              : 'hourglass_top'
+                        }}
+                      </span>
+                      <div class="vault-card-text">
+                        <div class="text-label-md vault-card-title">
+                          {{ q.uid }} {{ q.title }}
+                        </div>
+                        <p class="text-body-sm text-muted vault-card-summary">
+                          {{ q.summary }}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      class="add-item-btn text-label-sm"
+                      [class.is-added]="stagedIdsSet().has(q.id)"
+                      [disabled]="stagedIdsSet().has(q.id) || isLocked()"
+                      (click)="addToBlueprint(q)"
+                    >
+                      <span class="material-symbols-outlined" aria-hidden="true">
+                        {{ stagedIdsSet().has(q.id) ? 'check' : 'add' }}
+                      </span>
+                      <span>{{ stagedIdsSet().has(q.id) ? 'Na Prova' : 'Adicionar' }}</span>
+                    </button>
+                  </div>
+
+                  <div class="vault-card-meta text-code-sm">
+                    <span class="format-pill">{{ formatLabel(q.format) }}</span>
+                    <span
+                      class="diff-pill"
+                      [class.diff-hard]="q.difficulty === 'hard' || q.difficulty === 'challenging'"
+                      [class.diff-medium]="q.difficulty === 'medium'"
+                      [class.diff-easy]="q.difficulty === 'easy'"
+                    >
+                      {{ difficultyLabel(q.difficulty) }}
+                    </span>
+                    <span aria-hidden="true">•</span>
+                    <span>Bloom: {{ bloomLabel(q.bloomLevel) }}</span>
+                    <span aria-hidden="true">•</span>
+                    <span>Usada em {{ q.usedInExamsCount }} prova(s)</span>
+                  </div>
+                </article>
+              }
+            }
+          </div>
+
+          <!-- Paginação -->
+          <div class="vault-footer text-label-sm">
+            <span class="text-code-sm text-muted">
+              Página {{ currentPage() }} de {{ totalPages() }}
+              ({{ filteredVaultQuestions().length }} questões)
+            </span>
+            <div class="pagination-btns">
+              <button
+                type="button"
+                class="page-btn text-body-sm"
+                [disabled]="currentPage() <= 1"
+                (click)="prevPage()"
+              >
+                Anterior
+              </button>
+              <button
+                type="button"
+                class="page-btn text-body-sm"
+                [disabled]="currentPage() >= totalPages()"
+                (click)="nextPage()"
+              >
+                Próxima
+              </button>
+            </div>
+          </div>
+        </section>
+
+        <!-- COLUNA DIREITA: Espelho Oficial da Prova -->
+        <section class="box blueprint-panel" aria-labelledby="blueprint-heading">
+          <div class="panel-header">
+            <div class="panel-title-group">
+              <span class="material-symbols-outlined panel-icon-tertiary" aria-hidden="true">
+                assignment
+              </span>
+              <h2 id="blueprint-heading" class="text-headline-sm">Espelho Oficial da Prova</h2>
+              <span class="staged-badge text-label-sm">
+                {{ stagedItems().length }} Itens Selecionados
+              </span>
+            </div>
+
+            <button
+              type="button"
+              class="clear-btn text-label-sm"
+              [disabled]="stagedItems().length === 0 || isLocked()"
+              (click)="clearBlueprint()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">delete_sweep</span>
+              <span>Limpar Folha</span>
+            </button>
+          </div>
+
+          <!-- Lista Reordenável por Drag & Drop -->
+          <div class="blueprint-list">
+            @if (stagedItems().length === 0) {
+              <div class="empty-state text-body-md text-muted">
+                Nenhuma questão adicionada ainda. Selecione questões no
+                <strong>Cofre de Questões</strong> ao lado e arraste para definir a ordem da prova.
+              </div>
+            } @else {
+              @for (item of stagedItems(); track item.question.id; let idx = $index) {
+                <div
+                  class="blueprint-row"
+                  [class.is-draggable]="!isLocked()"
+                  [class.is-dragging]="draggedIndex() === idx"
+                  [class.is-drag-over]="dragOverIndex() === idx && draggedIndex() !== idx"
+                  [attr.draggable]="!isLocked()"
+                  (dragstart)="onDragStart(idx, $event)"
+                  (dragover)="onDragOver(idx, $event)"
+                  (dragleave)="onDragLeave(idx)"
+                  (drop)="onDrop(idx, $event)"
+                  (dragend)="onDragEnd()"
+                >
+                  <div class="blueprint-row-left">
+                    <span
+                      class="material-symbols-outlined drag-icon"
+                      title="Arraste para reordenar"
+                      aria-hidden="true"
+                    >
+                      drag_indicator
+                    </span>
+                    <span class="text-code-md item-order">Q{{ idx + 1 }}.</span>
+                    <div class="blueprint-row-info">
+                      <span class="text-body-md item-title">
+                        {{ item.question.uid }}: {{ item.question.title }}
+                      </span>
+                      <div class="item-meta text-code-sm">
+                        <span class="format-pill">{{ formatLabel(item.question.format) }}</span>
+                        <span class="bloom-pill">
+                          Bloom: {{ bloomLabel(item.question.bloomLevel) }}
+                        </span>
+                        <span aria-hidden="true">•</span>
+                        <span>{{ vaultStatusLabel(item.question.status) }}</span>
+                        <span aria-hidden="true">•</span>
+                        <span [class.weight-high]="weightPercent(item.points) >= 25">
+                          Peso: {{ weightPercent(item.points) }}%
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="blueprint-row-controls">
+                    <div class="pts-input-box">
+                      <label class="text-code-sm text-muted" [for]="'pts-' + item.question.id">
+                        Pts:
+                      </label>
+                      <input
+                        [id]="'pts-' + item.question.id"
+                        type="number"
+                        step="0.5"
+                        min="0"
+                        [max]="maxScoreValue()"
+                        class="pts-input text-code-sm"
+                        [value]="item.points"
+                        [disabled]="isLocked()"
+                        (input)="onPointsChange(item.question.id, $event)"
+                      />
+                    </div>
+
+                    <button
+                      type="button"
+                      class="icon-action-btn icon-action-btn--danger"
+                      [disabled]="isLocked()"
+                      title="Remover questão da prova"
+                      [attr.aria-label]="'Remover questão ' + item.question.uid"
+                      (click)="removeFromBlueprint(item.question.id)"
+                    >
+                      <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                    </button>
+                  </div>
+                </div>
+              }
+            }
+          </div>
+
+          <!-- Resumo e Barra Psicométrica -->
+          <div class="blueprint-summary">
+            <div class="summary-top">
+              <div class="summary-score-group">
+                <span
+                  class="material-symbols-outlined summary-check"
+                  [class.is-warning]="!isBalanced()"
+                  aria-hidden="true"
+                >
+                  {{ isBalanced() ? 'check_circle' : 'warning' }}
+                </span>
+                <span class="text-headline-sm">
+                  Total de Questões: <strong>{{ stagedItems().length }}</strong> • Pontuação Total:
+                  <strong [class.score-ok]="isBalanced()" [class.score-warn]="!isBalanced()">
+                    {{ totalScore().toFixed(1) }} / {{ maxScoreValue().toFixed(1) }} PTS
+                  </strong>
+                </span>
+              </div>
+
+              @if (isBalanced()) {
+                <span class="validation-pill validation-pill--ok text-label-sm">
+                  VALIDADA – EQUILIBRADA
+                </span>
+              } @else if (stagedItems().length === 0) {
+                <span class="validation-pill validation-pill--neutral text-label-sm">
+                  FOLHA VAZIA
+                </span>
+              } @else {
+                <span class="validation-pill validation-pill--warn text-label-sm">
+                  AJUSTAR PARA {{ maxScoreValue().toFixed(1) }} PTS
+                </span>
+              }
+            </div>
+
+            <div class="allocation-block">
+              <div class="allocation-labels text-code-sm">
+                <span>Distribuição de Dificuldade:</span>
+                <span>
+                  Fácil: {{ difficultyAllocation().easyPct }}% ({{ difficultyAllocation().easyPts }}pts)
+                  | Média: {{ difficultyAllocation().mediumPct }}% ({{ difficultyAllocation().mediumPts }}pts)
+                  | Difícil: {{ difficultyAllocation().hardPct }}% ({{ difficultyAllocation().hardPts }}pts)
+                </span>
+              </div>
+
+              <div class="allocation-bar" aria-hidden="true">
+                <div
+                  class="alloc-seg alloc-easy"
+                  [style.width.%]="difficultyAllocation().easyPct"
+                ></div>
+                <div
+                  class="alloc-seg alloc-medium"
+                  [style.width.%]="difficultyAllocation().mediumPct"
+                ></div>
+                <div
+                  class="alloc-seg alloc-hard"
+                  [style.width.%]="difficultyAllocation().hardPct"
+                ></div>
+              </div>
+
+              <div class="allocation-footer text-code-sm">
+                <span>Arraste os itens acima para definir a ordem final na folha</span>
+                <span>Abrangência Cognitiva: {{ uniqueBloomLevelsCount() }} Nível(is) de Bloom</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- 3. Barra Fixa de Ações -->
+      <footer class="box sticky-action-footer" aria-label="Ações de salvamento e envio da prova">
+        <div class="audit-meta text-code-sm">
+          <span class="material-symbols-outlined audit-icon" aria-hidden="true">security</span>
+          <span>
+            SHA-256 do Rascunho: <code class="audit-hash">{{ draftHash() }}</code>
+          </span>
+          <span aria-hidden="true">•</span>
+          <span>{{ savedAtLabel() }}</span>
+        </div>
+
+        <div class="footer-actions">
+          <button
+            type="button"
+            class="btn btn-default footer-btn text-label-md"
+            [disabled]="isLocked() || isSaving()"
+            (click)="onSaveDraft()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">save</span>
+            <span>{{ isSaving() ? 'Salvando...' : 'Salvar Rascunho' }}</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-default footer-btn text-label-md"
+            (click)="openPreviewModal()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
+            <span>Pré-visualizar PDF da Prova</span>
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-primary footer-btn footer-btn--lock text-label-md"
+            [disabled]="isLocked() || isSaving()"
+            (click)="onSubmitToCoordinator()"
+          >
+            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+            <span>
+              {{ isLocked() ? 'Bloqueada para Coordenação' : 'Enviar ao Coordenador para Bloqueio' }}
+            </span>
+          </button>
+        </div>
+      </footer>
+    </div>
+  </main>
+
+  <!-- Modal de Pré-visualização Formatada da Prova -->
+  @if (previewModalOpen()) {
+    <div
+      class="modal-backdrop"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="pdf-preview-title"
+      (click)="closePreviewModal()"
+    >
+      <div class="box preview-modal" (click)="$event.stopPropagation()">
+        <div class="preview-modal-header">
+          <div>
+            <h2 id="pdf-preview-title" class="text-headline-sm">
+              Pré-visualização da Folha Oficial da Prova
+            </h2>
+            <p class="text-body-sm text-muted">
+              {{ selectedCatalogItem()?.subjectName || 'Disciplina' }} •
+              {{ config().cohort || 'Sem turma' }} • {{ config().examType }}
+            </p>
+          </div>
+
+          <div class="preview-modal-actions">
+            <button type="button" class="btn btn-primary btn-sm" (click)="printExamPreview()">
+              <span class="material-symbols-outlined" aria-hidden="true">print</span>
+              <span>Imprimir / Salvar PDF</span>
+            </button>
+            <button
+              type="button"
+              class="btn-icon"
+              aria-label="Fechar pré-visualização"
+              (click)="closePreviewModal()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">close</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="exam-sheet-paper">
+          <div class="sheet-header">
+            <div class="text-headline-md">
+              UNIFAN — Avaliação Oficial ({{ config().examType }})
+            </div>
+            <div class="sheet-meta-grid text-body-sm">
+              <span>
+                <strong>Disciplina:</strong> {{ selectedCatalogItem()?.subjectName || '—' }}
+              </span>
+              <span>
+                <strong>Curso:</strong> {{ selectedCatalogItem()?.courseName || '—' }}
+              </span>
+              <span><strong>Turma:</strong> {{ config().cohort || '—' }}</span>
+              <span><strong>Data:</strong> {{ config().targetDate || 'A definir' }}</span>
+              <span>
+                <strong>Valor Total:</strong> {{ totalScore().toFixed(1) }} /
+                {{ maxScoreValue().toFixed(1) }} pts
+              </span>
+            </div>
+          </div>
+
+          <ol class="sheet-questions">
+            @for (item of stagedItems(); track item.question.id; let idx = $index) {
+              <li class="sheet-question-item">
+                <div class="sheet-q-head">
+                  <strong class="text-body-md">
+                    Questão {{ idx + 1 }} ({{ item.question.uid }} •
+                    {{ formatLabel(item.question.format) }}) — {{ item.question.title }}
+                  </strong>
+                  <span class="text-code-sm sheet-q-pts">[{{ item.points.toFixed(1) }} pts]</span>
+                </div>
+                <p class="text-body-sm sheet-q-body">{{ item.question.summary }}</p>
+              </li>
+            }
+          </ol>
+        </div>
+      </div>
+    </div>
+  }
+
+  @if (toast(); as feedback) {
+    <div
+      class="exam-toast text-body-sm"
+      [class.is-success]="feedback.kind === 'success'"
+      [class.is-danger]="feedback.kind === 'danger'"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="material-symbols-outlined toast-icon" aria-hidden="true">
+        {{
+          feedback.kind === 'danger'
+            ? 'error'
+            : feedback.kind === 'success'
+              ? 'check_circle'
+              : 'info'
+        }}
+      </span>
+      <span>{{ feedback.message }}</span>
+    </div>
+  }
+
+  <app-footer />
+</div>

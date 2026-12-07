@@ -69,7 +69,7 @@ export class Header {
         id: 'exam-assembly',
         label: 'Montagem de Provas',
         icon: 'build_circle',
-        route: '/dashboard',
+        route: '/exam-assembly',
       },
       {
         id: 'question-studio',

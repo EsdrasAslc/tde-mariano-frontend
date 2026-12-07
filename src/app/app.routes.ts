@@ -77,6 +77,13 @@ export const routes: Routes = [
     ],
   },
   {
+    path: 'exam-assembly',
+    title: 'Montagem de Provas - AcademiaBank',
+    canActivate: [nonAdminGuard],
+    loadComponent: () =>
+      import('./features/exam-assembly/exam-assembly').then((m) => m.ExamAssembly),
+  },
+  {
     path: 'question-studio',
     title: 'Estúdio de Questões - AcademiaBank',
     canActivate: [nonAdminGuard],
