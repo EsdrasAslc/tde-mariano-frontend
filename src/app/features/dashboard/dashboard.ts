@@ -19,6 +19,7 @@ import {
 } from '../../components/question-list-item/question-list-item';
 import { GoalsSummaryResponse } from '../../core/goals/goals.models';
 import { GoalsService } from '../../core/goals/goals.service';
+import { NotificationsService } from '../../core/notifications/notifications.service';
 import { DailyContributionBanner } from './components/daily-contribution-banner/daily-contribution-banner';
 import {
   FeedFilterBar,
@@ -28,7 +29,12 @@ import {
 import { FeedPagination } from './components/feed-pagination/feed-pagination';
 import { MetricsSummary } from './components/metrics-summary/metrics-summary';
 import { catchError, forkJoin, of } from 'rxjs';
-import { DashboardQuestionDTO, DashboardService } from './dashboard.service';
+import {
+  DashboardDeadlineDTO,
+  DashboardExamSummaryDTO,
+  DashboardQuestionDTO,
+  DashboardService,
+} from './dashboard.service';
 
 @Component({
   selector: 'app-dashboard',
@@ -47,6 +53,7 @@ import { DashboardQuestionDTO, DashboardService } from './dashboard.service';
 export class Dashboard implements OnInit {
   private readonly goalsService = inject(GoalsService);
   private readonly dashboardService = inject(DashboardService);
+  private readonly notificationsService = inject(NotificationsService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly route = inject(ActivatedRoute);
@@ -71,6 +78,9 @@ export class Dashboard implements OnInit {
   );
 
   protected readonly questions = signal<readonly QuestionSummary[]>([]);
+  protected readonly activeDeadlines = signal<readonly DashboardDeadlineDTO[]>([]);
+  protected readonly myExams = signal<readonly DashboardExamSummaryDTO[]>([]);
+  protected readonly notifications = this.notificationsService.notifications;
   protected readonly openQueueCount = computed(
     () => this.questions().filter((q) => q.status !== 'approved').length,
   );
@@ -119,16 +129,28 @@ export class Dashboard implements OnInit {
       forkJoin({
         questions: this.dashboardService.getQuestions().pipe(catchError(() => of([]))),
         subjects: this.dashboardService.getSubjects().pipe(catchError(() => of([]))),
+        deadlines: this.dashboardService.getActiveDeadlines().pipe(catchError(() => of([]))),
+        myExams: this.dashboardService.getMyExams().pipe(catchError(() => of([]))),
       })
         .pipe(takeUntilDestroyed(this.destroyRef))
-        .subscribe(({ questions, subjects }) => {
+        .subscribe(({ questions, subjects, deadlines, myExams }) => {
           const subjectMap = new Map(subjects.map((s) => [s.id, s.name]));
           const mapped = questions
             .filter((q) => q.questionStatus !== 'DRAFT')
             .map((q) => this.mapQuestion(q, subjectMap));
           this.questions.set(mapped);
           this.draftCount.set(questions.filter((q) => q.questionStatus === 'DRAFT').length);
+          this.activeDeadlines.set(deadlines);
+          this.myExams.set(myExams);
         });
+
+      this.notificationsService
+        .loadNotifications(false)
+        .pipe(
+          takeUntilDestroyed(this.destroyRef),
+          catchError(() => of([])),
+        )
+        .subscribe();
     }
   }
   protected readonly departments = computed(() =>

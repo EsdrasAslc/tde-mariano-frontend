@@ -1,0 +1,184 @@
+<div class="notifications-page">
+  <app-header (searchChange)="onHeaderSearch($event)" />
+
+  <main class="notifications-main">
+    <div class="notifications-container">
+      <div class="notifications-header">
+        <div>
+          <h1 class="text-headline-lg">Central de Notificações</h1>
+          <p class="text-body-sm text-muted">
+            Acompanhe envios de provas, retornos da coordenação, aprovações e prazos de entrega.
+          </p>
+        </div>
+
+        <div class="notifications-header-actions">
+          @if (unreadCount() > 0) {
+            <button type="button" class="btn btn-default text-label-sm" (click)="onMarkAllAsRead()">
+              <span class="material-symbols-outlined btn-icon-sm" aria-hidden="true">done_all</span>
+              <span>Marcar todas como lidas ({{ unreadCount() }})</span>
+            </button>
+          }
+        </div>
+      </div>
+
+      <section class="box notifications-card" aria-label="Lista de notificações">
+        <div class="notifications-toolbar" role="tablist" aria-label="Filtrar notificações">
+          <button
+            type="button"
+            role="tab"
+            class="filter-tab text-label-sm"
+            [class.is-active]="activeFilter() === 'all'"
+            [attr.aria-selected]="activeFilter() === 'all'"
+            (click)="setFilter('all')"
+          >
+            <span>Todas</span>
+            <span class="counter-pill">{{ counts().all }}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            class="filter-tab text-label-sm"
+            [class.is-active]="activeFilter() === 'unread'"
+            [attr.aria-selected]="activeFilter() === 'unread'"
+            (click)="setFilter('unread')"
+          >
+            <span>Não lidas</span>
+            <span class="counter-pill">{{ counts().unread }}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            class="filter-tab text-label-sm"
+            [class.is-active]="activeFilter() === 'exams'"
+            [attr.aria-selected]="activeFilter() === 'exams'"
+            (click)="setFilter('exams')"
+          >
+            <span>Provas e Revisões</span>
+            <span class="counter-pill">{{ counts().exams }}</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            class="filter-tab text-label-sm"
+            [class.is-active]="activeFilter() === 'deadlines'"
+            [attr.aria-selected]="activeFilter() === 'deadlines'"
+            (click)="setFilter('deadlines')"
+          >
+            <span>Prazos</span>
+            <span class="counter-pill">{{ counts().deadlines }}</span>
+          </button>
+        </div>
+
+        <div class="notifications-list">
+          @if (isLoading()) {
+            <div class="notifications-skeleton" aria-busy="true">
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+              <div class="skeleton-row"></div>
+            </div>
+          } @else {
+            @for (item of filteredNotifications(); track item.id) {
+              <article
+                class="notif-item"
+                [class.is-unread]="!item.read"
+                [class.is-returned]="item.type === 'EXAM_RETURNED'"
+              >
+                <div
+                  class="notif-icon-wrap"
+                  [class.is-returned]="item.type === 'EXAM_RETURNED'"
+                  [class.is-approved]="item.type === 'EXAM_APPROVED'"
+                  [class.is-deadline]="item.type === 'DEADLINE_CREATED'"
+                >
+                  <span class="material-symbols-outlined" aria-hidden="true">
+                    {{ iconOf(item.type) }}
+                  </span>
+                </div>
+
+                <div class="notif-content">
+                  <div class="notif-top">
+                    <div class="notif-badges">
+                      <span
+                        class="badge badge-pill text-label-sm"
+                        [class.badge-danger]="item.type === 'EXAM_RETURNED'"
+                        [class.badge-success]="item.type === 'EXAM_APPROVED'"
+                        [class.badge-primary]="item.type === 'EXAM_SUBMITTED' || item.type === 'EXAM_RESUBMITTED'"
+                        [class.badge-neutral]="item.type === 'DEADLINE_CREATED'"
+                      >
+                        {{ typeLabelOf(item.type) }}
+                      </span>
+                      @if (!item.read) {
+                        <span class="unread-tag text-code-sm">NOVA</span>
+                      }
+                    </div>
+                    <span class="text-code-sm text-muted">
+                      {{ item.actorName }} • {{ formatRelativeTime(item.createdAt) }}
+                    </span>
+                  </div>
+
+                  <h2 class="notif-title text-label-md">{{ item.title }}</h2>
+
+                  <div
+                    class="notif-message text-body-sm"
+                    [class.notif-message--feedback]="item.type === 'EXAM_RETURNED'"
+                  >
+                    {{ item.message }}
+                  </div>
+
+                  <div class="notif-actions">
+                    @if (item.actionUrl) {
+                      <button
+                        type="button"
+                        class="btn text-label-sm"
+                        [class.btn-primary]="item.type === 'EXAM_RETURNED' || item.type === 'EXAM_SUBMITTED' || item.type === 'EXAM_RESUBMITTED'"
+                        [class.btn-default]="item.type === 'EXAM_APPROVED' || item.type === 'DEADLINE_CREATED'"
+                        (click)="onOpenNotification(item)"
+                      >
+                        <span class="material-symbols-outlined btn-icon-sm" aria-hidden="true">
+                          open_in_new
+                        </span>
+                        <span>{{ actionLabelOf(item.type) }}</span>
+                      </button>
+                    }
+
+                    @if (!item.read) {
+                      <button
+                        type="button"
+                        class="btn btn-default text-label-sm"
+                        (click)="onMarkAsRead(item)"
+                      >
+                        Marcar como lida
+                      </button>
+                    }
+
+                    <button
+                      type="button"
+                      class="btn-link-danger text-label-sm"
+                      (click)="onDelete(item)"
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </div>
+              </article>
+            } @empty {
+              <div class="notifications-empty">
+                <span class="material-symbols-outlined empty-icon" aria-hidden="true">
+                  notifications_none
+                </span>
+                <p class="text-label-md">Nenhuma notificação encontrada</p>
+                <p class="text-body-sm text-muted">
+                  Quando houver envios, retornos ou aprovações de provas, eles aparecerão aqui.
+                </p>
+              </div>
+            }
+          }
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <app-footer />
+</div>

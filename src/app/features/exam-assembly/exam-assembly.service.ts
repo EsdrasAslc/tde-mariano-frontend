@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import {
   ExamAssemblyPayload,
   ExamCatalogItem,
+  ExamDeadlineOption,
   ExamSummaryItem,
   VaultQuestion,
 } from './exam-assembly.models';
@@ -15,6 +16,14 @@ export class ExamAssemblyService {
 
   getCatalog(): Observable<readonly ExamCatalogItem[]> {
     return this.http.get<readonly ExamCatalogItem[]>(`${this.apiBase}/catalog`);
+  }
+
+  getActiveDeadlines(courseId: number | null): Observable<readonly ExamDeadlineOption[]> {
+    let params = new HttpParams();
+    if (courseId !== null) {
+      params = params.set('courseId', String(courseId));
+    }
+    return this.http.get<readonly ExamDeadlineOption[]>(`${this.apiBase}/deadlines`, { params });
   }
 
   getVaultQuestions(subjectId: number | null): Observable<readonly VaultQuestion[]> {

@@ -40,14 +40,97 @@
     <div class="header-actions">
       <span class="badge badge-tertiary badge-pill role-badge">{{ displayRoleLabel() }}</span>
 
-      <button
-        type="button"
-        class="btn-icon notification-btn"
-        aria-label="Notificações"
-      >
-        <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
-        <span class="notification-dot" aria-hidden="true"></span>
-      </button>
+      <div #notificationWrap class="notification-wrap">
+        <button
+          type="button"
+          class="btn-icon notification-btn"
+          [attr.aria-expanded]="notificationsOpen()"
+          aria-label="Notificações"
+          (click)="toggleNotifications()"
+        >
+          <span class="material-symbols-outlined" aria-hidden="true">notifications</span>
+          @if (unreadCount() > 0) {
+            <span class="notification-badge text-code-sm">
+              {{ unreadCount() > 99 ? '99+' : unreadCount() }}
+            </span>
+          }
+        </button>
+
+        @if (notificationsOpen()) {
+          <div class="notification-popover" role="dialog" aria-label="Notificações recentes">
+            <div class="notification-popover-header">
+              <div class="notification-popover-title">
+                <span class="text-label-md">Notificações</span>
+                @if (unreadCount() > 0) {
+                  <span class="counter-pill">{{ unreadCount() }}</span>
+                }
+              </div>
+              @if (unreadCount() > 0) {
+                <button
+                  type="button"
+                  class="notification-mark-all text-label-sm"
+                  (click)="onMarkAllRead()"
+                >
+                  Marcar todas como lidas
+                </button>
+              }
+            </div>
+
+            <div class="notification-popover-list">
+              @if (isLoadingNotifications()) {
+                <div class="notification-empty text-body-sm text-muted">
+                  Carregando notificações...
+                </div>
+              } @else {
+                @for (item of recentNotifications(); track item.id) {
+                  <button
+                    type="button"
+                    class="notification-row"
+                    [class.is-unread]="!item.read"
+                    (click)="onNotificationClick(item)"
+                  >
+                    <span
+                      class="notification-type-icon material-symbols-outlined"
+                      [class.is-returned]="item.type === 'EXAM_RETURNED'"
+                      [class.is-approved]="item.type === 'EXAM_APPROVED'"
+                      [class.is-submitted]="item.type === 'EXAM_SUBMITTED' || item.type === 'EXAM_RESUBMITTED'"
+                      aria-hidden="true"
+                    >
+                      {{ notificationIcon(item.type) }}
+                    </span>
+                    <span class="notification-row-body">
+                      <span class="notification-row-title text-label-sm">{{ item.title }}</span>
+                      <span class="notification-row-msg text-body-sm text-muted">
+                        {{ item.message }}
+                      </span>
+                      <span class="notification-row-meta text-code-sm text-muted">
+                        {{ item.actorName }} • {{ formatRelativeTime(item.createdAt) }}
+                      </span>
+                    </span>
+                    @if (!item.read) {
+                      <span class="notification-unread-dot" aria-label="Não lida"></span>
+                    }
+                  </button>
+                } @empty {
+                  <div class="notification-empty text-body-sm text-muted">
+                    Nenhuma notificação por enquanto.
+                  </div>
+                }
+              }
+            </div>
+
+            <div class="notification-popover-footer">
+              <a
+                routerLink="/notifications"
+                class="notification-see-all text-label-sm"
+                (click)="notificationsOpen.set(false)"
+              >
+                Ver todas as notificações
+              </a>
+            </div>
+          </div>
+        }
+      </div>
       <details #profileMenu class="profile-menu">
         <summary class="profile-trigger" aria-label="Menu do perfil do usuário">
           <img
@@ -78,6 +161,18 @@
           >
             <span class="material-symbols-outlined menu-item-icon" aria-hidden="true">person</span>
             <span>Meu Perfil</span>
+          </a>
+
+          <a
+            routerLink="/notifications"
+            class="profile-menu-item text-label-md"
+            role="menuitem"
+            (click)="closeProfileMenu()"
+          >
+            <span class="material-symbols-outlined menu-item-icon" aria-hidden="true">
+              notifications
+            </span>
+            <span>Notificações</span>
           </a>
 
           <a

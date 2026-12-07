@@ -91,6 +91,13 @@ export const routes: Routes = [
       import('./features/question-studio/question-studio').then((m) => m.QuestionStudio),
   },
   {
+    path: 'notifications',
+    title: 'Central de Notificações - AcademiaBank',
+    canActivate: [nonAdminGuard],
+    loadComponent: () =>
+      import('./features/notifications/notifications').then((m) => m.Notifications),
+  },
+  {
     path: 'profile',
     canActivate: [nonAdminGuard],
     children: [

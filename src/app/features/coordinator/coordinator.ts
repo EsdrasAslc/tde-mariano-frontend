@@ -95,7 +95,11 @@ export class Coordinator implements OnInit {
         next: (list) => {
           this.courses.set(list);
           if (list.length > 0) {
-            this.selectedCourseId.set(list[0].id);
+            const requestedCourseId = Number(this.route.snapshot.queryParamMap.get('courseId'));
+            const matching = Number.isFinite(requestedCourseId)
+              ? list.find((c) => c.id === requestedCourseId)
+              : undefined;
+            this.selectedCourseId.set(matching ? matching.id : list[0].id);
           }
         },
         error: () => {

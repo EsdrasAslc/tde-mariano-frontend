@@ -3,11 +3,15 @@ import { inject, Service } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   CoordinatorCourse,
+  CoordinatorExamDeadline,
+  CoordinatorExamDecisionPayload,
+  CoordinatorExamReviewResponse,
   CoordinatorProfessor,
   CourseSubject,
   CreateCourseSubjectPayload,
   CreateInvitePayload,
   FacultyInviteLink,
+  SaveExamDeadlinePayload,
 } from './coordinator.models';
 
 @Service()
@@ -89,5 +93,51 @@ export class CoordinatorService {
     return this.http.delete<void>(
       `${this.baseUrl}/courses/${courseId}/invites/${inviteId}`,
     );
+  }
+
+  getCourseSubmittedExams(courseId: number): Observable<CoordinatorExamReviewResponse[]> {
+    return this.http.get<CoordinatorExamReviewResponse[]>(
+      `${this.baseUrl}/courses/${courseId}/exams`,
+    );
+  }
+
+  reviewSubmittedExam(
+    examId: number,
+    payload: CoordinatorExamDecisionPayload,
+  ): Observable<CoordinatorExamReviewResponse> {
+    return this.http.patch<CoordinatorExamReviewResponse>(
+      `${this.baseUrl}/exams/${examId}/review`,
+      payload,
+    );
+  }
+
+  getCourseDeadlines(courseId: number): Observable<CoordinatorExamDeadline[]> {
+    return this.http.get<CoordinatorExamDeadline[]>(
+      `${this.baseUrl}/courses/${courseId}/deadlines`,
+    );
+  }
+
+  createCourseDeadline(
+    courseId: number,
+    payload: SaveExamDeadlinePayload,
+  ): Observable<CoordinatorExamDeadline> {
+    return this.http.post<CoordinatorExamDeadline>(
+      `${this.baseUrl}/courses/${courseId}/deadlines`,
+      payload,
+    );
+  }
+
+  updateDeadline(
+    deadlineId: number,
+    payload: SaveExamDeadlinePayload,
+  ): Observable<CoordinatorExamDeadline> {
+    return this.http.put<CoordinatorExamDeadline>(
+      `${this.baseUrl}/deadlines/${deadlineId}`,
+      payload,
+    );
+  }
+
+  deleteDeadline(deadlineId: number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/deadlines/${deadlineId}`);
   }
 }

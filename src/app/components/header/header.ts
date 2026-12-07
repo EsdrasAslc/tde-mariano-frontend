@@ -1,7 +1,24 @@
-import { NgOptimizedImage } from '@angular/common';
-import { Component, computed, ElementRef, inject, input, output, viewChild } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import {
+  Component,
+  computed,
+  effect,
+  ElementRef,
+  inject,
+  input,
+  output,
+  PLATFORM_ID,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, ROLE_IDS } from '../../core/auth/auth.service';
+import {
+  formatNotificationRelativeTime,
+  getNotificationIcon,
+  NotificationItem,
+} from '../../core/notifications/notifications.models';
+import { NotificationsService } from '../../core/notifications/notifications.service';
 import { QuestionRepositoryStore } from '../../features/question-repository/question-repository.store';
 
 export type AppNavTabId =
@@ -24,25 +41,50 @@ export interface AppNavTab {
 
 @Component({
   selector: 'app-header',
-  imports: [NgOptimizedImage, RouterLink],
+  imports: [RouterLink],
   host: {
     '(document:click)': 'onDocumentClick($event)',
-    '(document:keydown.escape)': 'closeProfileMenu()',
+    '(document:keydown.escape)': 'closeAllMenus()',
   },
   templateUrl: './header.html',
   styleUrl: './header.css',
 })
 export class Header {
+  private readonly platformId = inject(PLATFORM_ID);
   private readonly authService = inject(AuthService);
   private readonly router = inject(Router);
   private readonly questionStore = inject(QuestionRepositoryStore);
+  private readonly notificationsService = inject(NotificationsService);
   private readonly profileMenuRef = viewChild<ElementRef<HTMLDetailsElement>>('profileMenu');
+  private readonly notificationWrapRef = viewChild<ElementRef<HTMLDivElement>>('notificationWrap');
 
   readonly activeTab = input<AppNavTabId>('academic-forum');
   readonly roleLabel = input('Professor');
   readonly searchChange = output<string>();
 
   protected readonly currentUser = this.authService.currentUser;
+  protected readonly notificationsOpen = signal(false);
+  protected readonly unreadCount = this.notificationsService.unreadCount;
+  protected readonly isLoadingNotifications = this.notificationsService.isLoading;
+  protected readonly recentNotifications = computed(() =>
+    this.notificationsService.notifications().slice(0, 6),
+  );
+  protected readonly notificationIcon = getNotificationIcon;
+  protected readonly formatRelativeTime = formatNotificationRelativeTime;
+
+  constructor() {
+    effect(() => {
+      const user = this.currentUser();
+      if (!isPlatformBrowser(this.platformId)) {
+        return;
+      }
+      if (user) {
+        this.notificationsService.refreshUnreadCount();
+      } else {
+        this.notificationsService.reset();
+      }
+    });
+  }
 
   protected readonly visibleNavTabs = computed<readonly AppNavTab[]>(() => {
     const user = this.authService.currentUser();
@@ -140,15 +182,58 @@ export class Header {
     }
   }
 
+  protected closeAllMenus(): void {
+    this.closeProfileMenu();
+    this.notificationsOpen.set(false);
+  }
+
+  protected toggleNotifications(): void {
+    const willOpen = !this.notificationsOpen();
+    this.closeProfileMenu();
+    this.notificationsOpen.set(willOpen);
+    if (willOpen && isPlatformBrowser(this.platformId)) {
+      this.notificationsService.loadNotifications(false).subscribe();
+    }
+  }
+
+  protected onNotificationClick(item: NotificationItem): void {
+    this.notificationsOpen.set(false);
+    if (!item.read) {
+      this.notificationsService.markAsRead(item.id).subscribe();
+    }
+    if (item.actionUrl) {
+      void this.router.navigateByUrl(item.actionUrl);
+    } else {
+      void this.router.navigate(['/notifications']);
+    }
+  }
+
+  protected onMarkAllRead(): void {
+    if (this.unreadCount() === 0) {
+      return;
+    }
+    this.notificationsService.markAllAsRead().subscribe();
+  }
+
   protected onDocumentClick(event: MouseEvent): void {
     const details = this.profileMenuRef()?.nativeElement;
     if (details?.open && event.target instanceof Node && !details.contains(event.target)) {
       details.open = false;
     }
+    const notifWrap = this.notificationWrapRef()?.nativeElement;
+    if (
+      this.notificationsOpen() &&
+      notifWrap &&
+      event.target instanceof Node &&
+      !notifWrap.contains(event.target)
+    ) {
+      this.notificationsOpen.set(false);
+    }
   }
 
   protected onLogout(): void {
-    this.closeProfileMenu();
+    this.closeAllMenus();
+    this.notificationsService.reset();
     this.authService.logout(() => {
       void this.router.navigate(['/login']);
     });

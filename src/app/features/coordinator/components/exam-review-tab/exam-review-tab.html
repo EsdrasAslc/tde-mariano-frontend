@@ -38,6 +38,11 @@
     </div>
 
     <div class="disciplines-list">
+      @if (isLoading()) {
+        <div class="empty-list text-body-sm text-muted">
+          Carregando provas enviadas pelos professores...
+        </div>
+      } @else {
       @for (group of filteredGroups(); track group.id) {
         <div class="discipline-group" [class.is-open]="isGroupExpanded(group.id)">
           <button
@@ -102,6 +107,7 @@
           Nenhuma prova encontrada para o filtro selecionado.
         </div>
       }
+      }
     </div>
   </aside>
 
@@ -122,6 +128,11 @@
                   {{ statusLabel(exam.status) }}
                 </span>
                 <span class="text-code-sm text-muted">{{ exam.prCode }}</span>
+                @if ((exam.revisionCount ?? 0) > 0) {
+                  <span class="badge badge-tertiary badge-pill text-code-sm">
+                    Reenviada (Rodada {{ exam.revisionCount }})
+                  </span>
+                }
               </div>
               <h1 class="text-headline-md exam-main-title">{{ exam.fullTitle }}</h1>
             </div>
@@ -152,6 +163,22 @@
               <span class="material-symbols-outlined meta-icon" aria-hidden="true">groups</span>
               <span>Turma: <strong class="text-code-sm meta-strong">{{ exam.cohort }}</strong></span>
             </span>
+            @if (exam.deadlineTitle) {
+              <span class="meta-item">
+                <span class="material-symbols-outlined meta-icon" aria-hidden="true">event_available</span>
+                <span>
+                  Prazo: <strong class="meta-strong">{{ exam.deadlineTitle }}</strong>
+                  @if (exam.deadlineDueAt) {
+                    <span class="text-code-sm">({{ exam.deadlineDueAt }})</span>
+                  }
+                  @if (exam.submittedLate) {
+                    <span class="badge badge-danger badge-pill">Entregue em atraso</span>
+                  } @else {
+                    <span class="badge badge-success badge-pill">No prazo</span>
+                  }
+                </span>
+              </span>
+            }
             <span class="meta-item">
               <span class="material-symbols-outlined meta-icon" aria-hidden="true">schedule</span>
               <span>Turno: <strong class="meta-strong">{{ exam.shift }}</strong></span>
@@ -166,38 +193,28 @@
             <div class="question-card-header">
               <div class="question-id-group">
                 <span class="text-code-md question-code">{{ q.code }}</span>
+                <span class="badge badge-pill text-label-sm">{{ q.format }}</span>
                 <span class="text-label-sm text-muted">{{ q.topic }}</span>
               </div>
               <span class="counter-pill text-code-sm">{{ q.points }}</span>
             </div>
 
             <div class="question-card-body">
-              <div class="question-statement text-body-md" [innerHTML]="renderMath(q.statement)"></div>
+              <div
+                class="question-statement text-body-md"
+                [innerHTML]="renderMath(q.statement, q.attachments)"
+              ></div>
 
-              @if (q.figureCaption) {
+              @for (att of getStandaloneAttachments(q.statement, q.attachments); track att.clientId) {
                 <figure class="question-figure">
-                  <svg
+                  <img
                     class="figure-svg"
-                    viewBox="0 0 360 150"
-                    role="img"
-                    aria-label="Diagrama do primeiro quadrante do círculo unitário x² + y² = 1"
-                  >
-                    <rect x="0" y="0" width="360" height="150" fill="#ffffff" rx="6" />
-                    <line x1="60" y1="125" x2="310" y2="125" stroke="#424753" stroke-width="1.5" />
-                    <line x1="110" y1="20" x2="110" y2="138" stroke="#424753" stroke-width="1.5" />
-                    <path
-                      d="M 110 125 L 200 125 A 90 90 0 0 0 110 35 Z"
-                      fill="rgba(9, 105, 218, 0.16)"
-                      stroke="#0969da"
-                      stroke-width="2"
-                    />
-                    <text x="298" y="118" font-size="12" fill="#424753">x</text>
-                    <text x="118" y="28" font-size="12" fill="#424753">y</text>
-                    <text x="135" y="95" font-size="13" font-weight="600" fill="#0051ae">D (r ≤ 1)</text>
-                    <text x="196" y="140" font-size="11" fill="#57606a">1</text>
-                    <text x="95" y="40" font-size="11" fill="#57606a">1</text>
-                  </svg>
-                  <figcaption class="text-code-sm text-muted">{{ q.figureCaption }}</figcaption>
+                    [src]="att.url"
+                    [alt]="att.caption || att.fileName"
+                  />
+                  @if (att.caption) {
+                    <figcaption class="text-code-sm text-muted">{{ att.caption }}</figcaption>
+                  }
                 </figure>
               }
 
@@ -271,12 +288,22 @@
             </span>
 
             <div class="decision-buttons">
-              <button type="button" class="btn btn-danger decision-btn" (click)="onRejectExam()">
+              <button
+                type="button"
+                class="btn btn-danger decision-btn"
+                [disabled]="isSubmitting()"
+                (click)="onRejectExam()"
+              >
                 Solicitar Alterações / Rejeitar
               </button>
-              <button type="button" class="btn btn-primary decision-btn" (click)="onApproveExam()">
+              <button
+                type="button"
+                class="btn btn-primary decision-btn"
+                [disabled]="isSubmitting()"
+                (click)="onApproveExam()"
+              >
                 <span class="material-symbols-outlined btn-icon" aria-hidden="true">check</span>
-                <span>Aprovar Prova</span>
+                <span>{{ isSubmitting() ? 'Salvando...' : 'Aprovar Prova' }}</span>
               </button>
             </div>
           </div>

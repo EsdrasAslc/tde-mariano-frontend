@@ -25,11 +25,37 @@ export interface ExamCatalogItem {
   readonly subjectShift: string | null;
 }
 
+export interface ExamDeadlineOption {
+  readonly id: number;
+  readonly courseId: number;
+  readonly courseName: string;
+  readonly title: string;
+  readonly description: string | null;
+  readonly shiftScope: string;
+  readonly examType: ExamTypeValue | null;
+  readonly dueAt: string;
+  readonly active: boolean;
+}
+
+export interface VaultQuestionAlternative {
+  readonly label: string;
+  readonly expression: string;
+  readonly isCorrect?: boolean;
+}
+
+export interface VaultQuestionAttachment {
+  readonly clientId: string;
+  readonly fileName: string;
+  readonly caption: string;
+  readonly url: string;
+}
+
 export interface VaultQuestion {
   readonly id: number;
   readonly uid: string;
   readonly title: string;
   readonly summary: string;
+  readonly stem?: string;
   readonly subjectId: number | null;
   readonly subjectName: string | null;
   readonly format: AssessmentFormat;
@@ -37,6 +63,9 @@ export interface VaultQuestion {
   readonly bloomLevel: BloomLevel;
   readonly status: VaultStatusTab;
   readonly subtopics: readonly string[];
+  readonly alternatives?: readonly VaultQuestionAlternative[];
+  readonly attachments?: readonly VaultQuestionAttachment[];
+  readonly numericalUnit?: string | null;
   readonly usedInExamsCount: number;
   readonly authorName: string;
   readonly updatedAt: string | null;
@@ -56,6 +85,13 @@ export interface ExamSummaryItem {
   readonly status: ExamStatusValue;
   readonly maxScore: number;
   readonly questionCount: number;
+  readonly deadlineId?: number | null;
+  readonly deadlineTitle?: string | null;
+  readonly deadlineDueAt?: string | null;
+  readonly reviewFeedback?: string | null;
+  readonly reviewedByName?: string | null;
+  readonly reviewedAt?: string | null;
+  readonly revisionCount?: number | null;
   readonly updatedAt: string | null;
 }
 
@@ -72,6 +108,14 @@ export interface ExamAssemblyPayload {
   readonly examType: ExamTypeValue;
   readonly status: ExamStatusValue;
   readonly maxScore: number;
+  readonly deadlineId?: number | null;
+  readonly deadlineTitle?: string | null;
+  readonly deadlineDueAt?: string | null;
+  readonly reviewFeedback?: string | null;
+  readonly reviewedByName?: string | null;
+  readonly reviewedAt?: string | null;
+  readonly approvedAt?: string | null;
+  readonly revisionCount?: number | null;
   readonly items: readonly {
     readonly questionId: number;
     readonly questionOrder: number;
@@ -84,6 +128,7 @@ export interface ExamAssemblyPayload {
 export interface ExamConfig {
   readonly courseId: number | null;
   readonly subjectId: number | null;
+  readonly deadlineId: number | null;
   readonly cohort: string;
   readonly shift: string;
   readonly targetDate: string;

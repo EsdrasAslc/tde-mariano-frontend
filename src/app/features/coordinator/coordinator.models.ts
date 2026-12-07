@@ -39,22 +39,31 @@ export interface CoordinatorProfessor {
 export type ExamReviewStatus = 'pending' | 'approved' | 'rejected';
 
 export interface ExamAlternative {
-  readonly letter: 'A' | 'B' | 'C' | 'D' | 'E';
+  readonly letter: string;
   readonly content: string;
   readonly isCorrect: boolean;
+}
+
+export interface ExamQuestionAttachment {
+  readonly clientId: string;
+  readonly fileName: string;
+  readonly caption: string;
+  readonly url: string;
 }
 
 export interface ExamQuestionItem {
   readonly code: string;
   readonly topic: string;
+  readonly format: string;
   readonly points: string;
   readonly statement: string;
-  readonly figureCaption?: string;
+  readonly attachments: readonly ExamQuestionAttachment[];
   readonly alternatives: readonly ExamAlternative[];
 }
 
 export interface SubmittedExam {
   readonly id: string;
+  readonly examId: number;
   readonly prCode: string;
   readonly title: string;
   readonly fullTitle: string;
@@ -66,7 +75,53 @@ export interface SubmittedExam {
   readonly professorName: string;
   readonly professorHandle: string;
   readonly lastFeedback?: string;
+  readonly revisionCount?: number;
+  readonly deadlineId?: number | null;
+  readonly deadlineTitle?: string | null;
+  readonly deadlineDueAt?: string | null;
+  readonly submittedLate?: boolean;
   readonly questions: readonly ExamQuestionItem[];
+}
+
+export interface CoordinatorExamReviewResponse {
+  readonly id: number;
+  readonly courseId: number;
+  readonly courseName: string;
+  readonly subjectId: number;
+  readonly subjectName: string;
+  readonly subjectShift: string;
+  readonly examType: string;
+  readonly cohort: string;
+  readonly shift: string;
+  readonly status: ExamReviewStatus;
+  readonly maxScore: number;
+  readonly professorName: string;
+  readonly professorHandle: string;
+  readonly reviewFeedback?: string | null;
+  readonly reviewedByName?: string | null;
+  readonly reviewedAt?: string | null;
+  readonly revisionCount?: number | null;
+  readonly deadlineId?: number | null;
+  readonly deadlineTitle?: string | null;
+  readonly deadlineDueAt?: string | null;
+  readonly submittedLate?: boolean;
+  readonly updatedAt: string | null;
+  readonly questions: readonly {
+    readonly id: number;
+    readonly code: string;
+    readonly title: string;
+    readonly topic: string;
+    readonly format: string;
+    readonly points: number;
+    readonly statement: string;
+    readonly alternatives: readonly ExamAlternative[];
+    readonly attachments: readonly ExamQuestionAttachment[];
+  }[];
+}
+
+export interface CoordinatorExamDecisionPayload {
+  readonly status: 'APPROVED' | 'REJECTED';
+  readonly feedback: string;
 }
 
 export interface DisciplineExamGroup {
@@ -92,14 +147,42 @@ export interface AnnouncementLogEntry {
 
 export type DeadlineShiftScope = 'Todos os Turnos' | 'Matutino' | 'Vespertino' | 'Noturno';
 
+export interface CoordinatorExamDeadline {
+  readonly id: number;
+  readonly courseId: number;
+  readonly courseName: string;
+  readonly title: string;
+  readonly description: string | null;
+  readonly shiftScope: string;
+  readonly examType: string | null;
+  readonly dueAt: string;
+  readonly active: boolean;
+  readonly submittedCount: number;
+  readonly createdByName: string;
+  readonly createdAt: string | null;
+}
+
+export interface SaveExamDeadlinePayload {
+  readonly title: string;
+  readonly description: string | null;
+  readonly shiftScope: string;
+  readonly examType: string | null;
+  readonly dueAt: string;
+  readonly active?: boolean;
+}
+
 export interface AssessmentDeadline {
-  readonly id: string;
+  readonly id: number;
   readonly courseId: number;
   readonly label: string;
+  readonly description: string | null;
   readonly scope: DeadlineShiftScope;
+  readonly examType: string | null;
+  readonly dueAtIso: string;
   readonly dateTime: string;
   readonly badgeLabel: string;
   readonly urgency: 'urgent' | 'soon' | 'normal';
+  readonly submittedCount: number;
 }
 
 export interface CreateInvitePayload {

@@ -1,15 +1,23 @@
 import { isPlatformBrowser } from '@angular/common';
 import { Component, computed, DestroyRef, inject, OnInit, PLATFORM_ID, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
+import { ActivatedRoute } from '@angular/router';
 import { firstValueFrom, forkJoin } from 'rxjs';
 import { Footer } from '../../components/footer/footer';
 import { Header } from '../../components/header/header';
-import { computeDeterministicHash } from '../question-studio/markdown-latex.util';
+import { AuthService } from '../../core/auth/auth.service';
+import {
+  computeDeterministicHash,
+  renderMarkdownWithKatex,
+} from '../question-studio/markdown-latex.util';
 import { AssessmentFormat, BloomLevel, DifficultyLevel } from '../question-studio/question-studio.models';
 import {
   EXAM_TYPE_OPTIONS,
   ExamAssemblyPayload,
   ExamCatalogItem,
   ExamConfig,
+  ExamDeadlineOption,
   ExamStatusValue,
   ExamSummaryItem,
   ExamTypeValue,
@@ -37,12 +45,22 @@ export class ExamAssembly implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
   private readonly examService = inject(ExamAssemblyService);
+  private readonly sanitizer = inject(DomSanitizer);
+  private readonly authService = inject(AuthService);
+  private readonly route = inject(ActivatedRoute);
   private toastTimeoutId: ReturnType<typeof setTimeout> | null = null;
+
+  protected readonly discursiveLines = [1, 2, 3, 4, 5, 6, 7, 8] as const;
+  protected readonly showAnswerKeyInPdf = signal(false);
+  protected readonly professorDisplayName = computed(
+    () => this.authService.currentUser()?.name ?? 'Docente Responsável',
+  );
 
   protected readonly shiftOptions = SHIFT_OPTIONS;
   protected readonly examTypeOptions = EXAM_TYPE_OPTIONS;
 
   protected readonly catalog = signal<readonly ExamCatalogItem[]>([]);
+  protected readonly activeDeadlines = signal<readonly ExamDeadlineOption[]>([]);
   protected readonly vaultQuestions = signal<readonly VaultQuestion[]>([]);
   protected readonly myExams = signal<readonly ExamSummaryItem[]>([]);
 
@@ -53,9 +71,14 @@ export class ExamAssembly implements OnInit {
 
   protected readonly examId = signal<number | null>(null);
   protected readonly examStatus = signal<ExamStatusValue>('DRAFT');
+  protected readonly reviewFeedback = signal<string | null>(null);
+  protected readonly reviewedByName = signal<string | null>(null);
+  protected readonly reviewedAt = signal<string | null>(null);
+  protected readonly revisionCount = signal(0);
   protected readonly config = signal<ExamConfig>({
     courseId: null,
     subjectId: null,
+    deadlineId: null,
     cohort: '',
     shift: SHIFT_OPTIONS[0],
     targetDate: '',
@@ -92,9 +115,34 @@ export class ExamAssembly implements OnInit {
     );
   });
 
-  protected readonly selectedCatalogKey = computed(() => {
-    const { courseId, subjectId } = this.config();
-    return courseId !== null && subjectId !== null ? `${courseId}:${subjectId}` : '';
+  protected readonly availableCourses = computed<readonly { readonly id: number; readonly name: string }[]>(() => {
+    const map = new Map<number, string>();
+    for (const item of this.catalog()) {
+      if (!map.has(item.courseId)) {
+        map.set(item.courseId, item.courseName);
+      }
+    }
+    return Array.from(map.entries())
+      .map(([id, name]) => ({ id, name }))
+      .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'));
+  });
+
+  protected readonly availableSubjectsForCourse = computed<readonly ExamCatalogItem[]>(() => {
+    const courseId = this.config().courseId;
+    if (courseId === null) {
+      return [];
+    }
+    return this.catalog()
+      .filter((item) => item.courseId === courseId)
+      .sort((a, b) => a.subjectName.localeCompare(b.subjectName, 'pt-BR'));
+  });
+
+  protected readonly selectedDeadline = computed<ExamDeadlineOption | null>(() => {
+    const id = this.config().deadlineId;
+    if (id === null) {
+      return null;
+    }
+    return this.activeDeadlines().find((d) => d.id === id) ?? null;
   });
 
   protected readonly stagedIdsSet = computed(
@@ -226,6 +274,16 @@ export class ExamAssembly implements OnInit {
       return;
     }
     this.loadInitialData();
+
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        const examIdParam = params.get('examId');
+        const parsedId = examIdParam ? Number(examIdParam) : NaN;
+        if (Number.isFinite(parsedId) && parsedId > 0 && parsedId !== this.examId()) {
+          this.onLoadSavedExam(parsedId);
+        }
+      });
   }
 
   private loadInitialData(): void {
@@ -245,9 +303,12 @@ export class ExamAssembly implements OnInit {
             ...c,
             courseId: first.courseId,
             subjectId: first.subjectId,
+            deadlineId: null,
           }));
+          this.loadDeadlinesForCourse(first.courseId);
           this.loadVault(first.subjectId);
         } else {
+          this.loadDeadlinesForCourse(this.config().courseId);
           this.loadVault(this.config().subjectId);
         }
       },
@@ -255,6 +316,17 @@ export class ExamAssembly implements OnInit {
         this.isLoadingCatalog.set(false);
         this.showToast('danger', 'Não foi possível carregar o catálogo de disciplinas e provas.');
       },
+    });
+  }
+
+  private loadDeadlinesForCourse(courseId: number | null): void {
+    if (courseId === null) {
+      this.activeDeadlines.set([]);
+      return;
+    }
+    this.examService.getActiveDeadlines(courseId).subscribe({
+      next: (list) => this.activeDeadlines.set(list),
+      error: () => this.activeDeadlines.set([]),
     });
   }
 
@@ -288,10 +360,15 @@ export class ExamAssembly implements OnInit {
     const first = this.catalog()[0] ?? null;
     this.examId.set(null);
     this.examStatus.set('DRAFT');
+    this.reviewFeedback.set(null);
+    this.reviewedByName.set(null);
+    this.reviewedAt.set(null);
+    this.revisionCount.set(0);
     this.stagedItems.set([]);
     this.config.set({
       courseId: first?.courseId ?? null,
       subjectId: first?.subjectId ?? null,
+      deadlineId: null,
       cohort: '',
       shift: SHIFT_OPTIONS[0],
       targetDate: '',
@@ -300,6 +377,7 @@ export class ExamAssembly implements OnInit {
     });
     this.isDirty.set(false);
     this.savedAtLabel.set('Ainda não salva');
+    this.loadDeadlinesForCourse(first?.courseId ?? null);
     this.loadVault(first?.subjectId ?? null);
     this.showToast('info', 'Nova montagem de prova iniciada.');
   }
@@ -310,6 +388,7 @@ export class ExamAssembly implements OnInit {
     this.examService.getAssemblyById(id).subscribe({
       next: (data) => {
         this.applyAssemblyResponse(data);
+        this.loadDeadlinesForCourse(data.courseId);
         this.loadVault(data.subjectId);
         this.isSaving.set(false);
         this.showToast('success', `Prova #${data.id} carregada com sucesso.`);
@@ -321,19 +400,86 @@ export class ExamAssembly implements OnInit {
     });
   }
 
-  protected onCatalogChange(event: Event): void {
+  protected onCourseChange(event: Event): void {
     const target = event.target;
     if (!(target instanceof HTMLSelectElement) || !target.value) {
       return;
     }
-    const [courseIdStr, subjectIdStr] = target.value.split(':');
-    const courseId = Number(courseIdStr);
-    const subjectId = Number(subjectIdStr);
-    if (!Number.isFinite(courseId) || !Number.isFinite(subjectId)) {
+    const courseId = Number(target.value);
+    if (!Number.isFinite(courseId)) {
       return;
     }
 
-    this.config.update((c) => ({ ...c, courseId, subjectId }));
+    const subjectsInCourse = this.catalog().filter((item) => item.courseId === courseId);
+    const currentSubjectId = this.config().subjectId;
+    const keepsCurrentSubject =
+      currentSubjectId !== null && subjectsInCourse.some((item) => item.subjectId === currentSubjectId);
+    const nextSubjectId = keepsCurrentSubject
+      ? currentSubjectId
+      : (subjectsInCourse[0]?.subjectId ?? null);
+
+    this.config.update((c) => ({ ...c, courseId, subjectId: nextSubjectId, deadlineId: null }));
+    this.markDirty();
+    this.loadDeadlinesForCourse(courseId);
+    if (nextSubjectId !== currentSubjectId) {
+      this.loadVault(nextSubjectId);
+    }
+  }
+
+  protected onDeadlineChange(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement)) {
+      return;
+    }
+    if (!target.value) {
+      this.config.update((c) => ({ ...c, deadlineId: null }));
+      this.markDirty();
+      return;
+    }
+    const deadlineId = Number(target.value);
+    if (!Number.isFinite(deadlineId)) {
+      return;
+    }
+    const chosen = this.activeDeadlines().find((d) => d.id === deadlineId) ?? null;
+    this.config.update((c) => ({
+      ...c,
+      deadlineId,
+      examType: chosen?.examType ?? c.examType,
+    }));
+    this.markDirty();
+  }
+
+  protected formatDeadlineDateTime(iso: string | null | undefined): string {
+    if (!iso) {
+      return '';
+    }
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) {
+      return '';
+    }
+    const pad = (n: number) => String(n).padStart(2, '0');
+    return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+  }
+
+  protected isDeadlinePast(iso: string | null | undefined): boolean {
+    if (!iso) {
+      return false;
+    }
+    const date = new Date(iso);
+    return !Number.isNaN(date.getTime()) && date.getTime() < Date.now();
+  }
+
+  protected onSubjectChange(event: Event): void {
+    const target = event.target;
+    if (!(target instanceof HTMLSelectElement) || !target.value) {
+      return;
+    }
+    const subjectId = Number(target.value);
+    if (!Number.isFinite(subjectId)) {
+      return;
+    }
+
+    this.config.update((c) => ({ ...c, subjectId }));
     this.markDirty();
     this.loadVault(subjectId);
   }
@@ -575,8 +721,11 @@ export class ExamAssembly implements OnInit {
     }
 
     if (isPlatformBrowser(this.platformId)) {
+      const isResubmit = this.examStatus() === 'REJECTED';
       const confirmed = window.confirm(
-        'Bloquear e enviar o espelho da prova para a Coordenação? Após o envio, alterações exigirão nova aprovação.',
+        isResubmit
+          ? 'Reenviar a prova corrigida para nova revisão da Coordenação?'
+          : 'Bloquear e enviar o espelho da prova para a Coordenação? Após o envio, alterações exigirão nova aprovação.',
       );
       if (!confirmed) {
         return;
@@ -603,6 +752,7 @@ export class ExamAssembly implements OnInit {
       examType: cfg.examType,
       status: targetStatus,
       maxScore: this.maxScoreValue(),
+      deadlineId: cfg.deadlineId,
       items: this.stagedItems().map((item, idx) => ({
         questionId: item.question.id,
         questionOrder: idx + 1,
@@ -636,9 +786,14 @@ export class ExamAssembly implements OnInit {
   private applyAssemblyResponse(data: ExamAssemblyPayload): void {
     this.examId.set(data.id ?? null);
     this.examStatus.set(data.status ?? 'DRAFT');
+    this.reviewFeedback.set(data.reviewFeedback ?? null);
+    this.reviewedByName.set(data.reviewedByName ?? null);
+    this.reviewedAt.set(data.reviewedAt ?? data.approvedAt ?? null);
+    this.revisionCount.set(data.revisionCount ?? 0);
     this.config.set({
       courseId: data.courseId,
       subjectId: data.subjectId,
+      deadlineId: data.deadlineId ?? null,
       cohort: data.cohort ?? '',
       shift: data.shift || SHIFT_OPTIONS[0],
       targetDate: data.targetDate ?? '',
@@ -673,6 +828,53 @@ export class ExamAssembly implements OnInit {
     if (isPlatformBrowser(this.platformId)) {
       window.print();
     }
+  }
+
+  protected onTogglePdfAnswerKey(event: Event): void {
+    const target = event.target;
+    if (target instanceof HTMLInputElement) {
+      this.showAnswerKeyInPdf.set(target.checked);
+    }
+  }
+
+  protected renderQuestionStemHtml(q: VaultQuestion): SafeHtml {
+    const source = (q.stem && q.stem.trim()) ? q.stem : q.summary;
+    const refs = (q.attachments ?? []).map((att) => ({
+      id: att.clientId,
+      name: att.fileName,
+      caption: att.caption,
+      previewUrl: att.url,
+      remoteUrl: att.url,
+    }));
+    return this.sanitizer.bypassSecurityTrustHtml(renderMarkdownWithKatex(source, refs));
+  }
+
+  protected renderInlineMarkdownHtml(text: string): SafeHtml {
+    return this.sanitizer.bypassSecurityTrustHtml(renderMarkdownWithKatex(text));
+  }
+
+  protected getStandaloneAttachments(q: VaultQuestion) {
+    const source = q.stem ?? '';
+    return (q.attachments ?? []).filter((att) => !source.includes(`attachment:${att.clientId}`));
+  }
+
+  protected formatExamTypeLabel(type: ExamTypeValue): string {
+    return EXAM_TYPE_OPTIONS.find((opt) => opt.value === type)?.label ?? type;
+  }
+
+  protected formatDateBr(isoDate: string): string {
+    if (!isoDate) {
+      return '____ / ____ / ______';
+    }
+    const parts = isoDate.split('-');
+    if (parts.length === 3) {
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+    return isoDate;
+  }
+
+  protected padQuestionNumber(index: number): string {
+    return String(index + 1).padStart(2, '0');
   }
 
   protected weightPercent(points: number): number {

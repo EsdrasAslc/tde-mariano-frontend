@@ -65,24 +65,55 @@
     </div>
   </app-card-box>
 
-  <!-- Card 3: Calendário do Coordenador -->
-  <app-card-box title="Calendário do Coordenador" icon="event">
-    <div class="calendar-body">
-      <div class="calendar-top">
-        <span class="text-label-sm calendar-kicker text-muted">PRÓXIMA ENTREGA</span>
-        <span class="badge badge-tertiary badge-pill calendar-countdown">Faltam 8d</span>
+  <!-- Card 3: Avisos e Prazos do Coordenador -->
+  <app-card-box title="Notificações do Coordenador" icon="campaign">
+    @if (coordinatorCard(); as card) {
+      <div class="calendar-body">
+        <div class="calendar-top">
+          <span class="text-label-sm calendar-kicker text-muted">{{ card.kicker }}</span>
+          <span
+            class="badge badge-pill calendar-countdown"
+            [class.badge-danger]="card.badgeTone === 'danger'"
+            [class.badge-success]="card.badgeTone === 'success'"
+            [class.badge-tertiary]="card.badgeTone === 'tertiary'"
+            [class.badge-neutral]="card.badgeTone === 'neutral'"
+          >
+            {{ card.badgeLabel }}
+          </span>
+        </div>
+
+        <div
+          class="calendar-date"
+          [class.text-headline-sm]="card.mode !== 'notification'"
+          [class.text-label-md]="card.mode === 'notification'"
+          [class.calendar-date--notif]="card.mode === 'notification'"
+        >
+          {{ card.headline }}
+        </div>
+
+        <p class="text-body-sm text-muted calendar-desc">{{ card.description }}</p>
+
+        <div class="calendar-footer">
+          <div
+            class="calendar-lock text-label-sm"
+            [class.calendar-lock--danger]="card.badgeTone === 'danger'"
+          >
+            <span class="material-symbols-outlined calendar-lock-icon" aria-hidden="true">
+              {{ card.metaIcon }}
+            </span>
+            <span>{{ card.metaText }}</span>
+          </div>
+
+          <button
+            type="button"
+            class="calendar-action-link text-label-sm"
+            (click)="onCardAction(card)"
+          >
+            {{ card.actionLabel }}
+          </button>
+        </div>
       </div>
-      <div class="text-headline-sm calendar-date">25 Nov, 2026</div>
-      <p class="text-body-sm text-muted calendar-desc">
-        Montagem e Moderação de Provas Finais
-      </p>
-      <div class="calendar-lock text-label-sm">
-        <span class="material-symbols-outlined calendar-lock-icon" aria-hidden="true">
-          schedule
-        </span>
-        <span>Bloqueio para moderação às 23:59 UTC</span>
-      </div>
-    </div>
+    }
   </app-card-box>
 
   <!-- Card 4: Métricas do Cofre -->

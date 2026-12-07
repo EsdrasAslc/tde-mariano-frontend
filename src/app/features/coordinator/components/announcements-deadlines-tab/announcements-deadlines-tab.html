@@ -203,15 +203,33 @@
 
       <form class="panel-body" (submit)="onSaveDeadline($event)">
         <div class="form-group">
-          <label class="form-label" for="deadline-label">Período / Avaliação</label>
+          <label class="form-label" for="deadline-label">Período / Task de Entrega</label>
           <input
             id="deadline-label"
             type="text"
             class="form-input"
-            placeholder="Ex.: Avaliação N1 - 2026.2"
+            placeholder="Ex.: Entrega das Provas AV1 - 2026.2"
             [value]="deadlineLabel()"
+            [disabled]="isSavingDeadline()"
             (input)="onDeadlineLabelInput($event)"
           />
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="deadline-exam-type">Tipo de Avaliação (Opcional)</label>
+          <select
+            id="deadline-exam-type"
+            class="form-input"
+            [value]="deadlineExamType()"
+            [disabled]="isSavingDeadline()"
+            (change)="onDeadlineExamTypeChange($event)"
+          >
+            @for (opt of examTypeOptions; track opt.value) {
+              <option [value]="opt.value" [selected]="opt.value === deadlineExamType()">
+                {{ opt.label }}
+              </option>
+            }
+          </select>
         </div>
 
         <div class="deadline-two-col">
@@ -221,6 +239,7 @@
               id="deadline-scope"
               class="form-input"
               [value]="deadlineScope()"
+              [disabled]="isSavingDeadline()"
               (change)="onDeadlineScopeChange($event)"
             >
               @for (shift of shiftOptions; track shift) {
@@ -230,16 +249,29 @@
           </div>
 
           <div class="form-group">
-            <label class="form-label" for="deadline-datetime">Data e Hora</label>
+            <label class="form-label" for="deadline-datetime">Data e Hora Limite</label>
             <input
               id="deadline-datetime"
-              type="text"
+              type="datetime-local"
               class="form-input text-code-sm"
-              placeholder="DD/MM/AAAA HH:MM"
               [value]="deadlineDateTime()"
+              [disabled]="isSavingDeadline()"
               (input)="onDeadlineDateTimeInput($event)"
             />
           </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="deadline-description">Orientações aos Docentes (Opcional)</label>
+          <input
+            id="deadline-description"
+            type="text"
+            class="form-input"
+            placeholder="Ex.: Enviar prova balanceada com gabarito antes da revisão."
+            [value]="deadlineDescription()"
+            [disabled]="isSavingDeadline()"
+            (input)="onDeadlineDescriptionInput($event)"
+          />
         </div>
 
         <div class="deadline-actions">
@@ -248,7 +280,7 @@
               Cancelar
             </button>
           }
-          <button type="submit" class="btn btn-default deadline-submit-btn">
+          <button type="submit" class="btn btn-default deadline-submit-btn" [disabled]="isSavingDeadline()">
             <span class="material-symbols-outlined btn-icon-primary" aria-hidden="true">
               add_alarm
             </span>
@@ -268,46 +300,59 @@
       </div>
 
       <div class="deadlines-list">
-        @for (dl of courseDeadlines(); track dl.id) {
-          <div class="deadline-row">
-            <div class="deadline-row-top">
-              <div class="deadline-meta">
-                <p class="text-label-md deadline-title">{{ dl.label }}</p>
-                <p class="text-body-sm text-muted">Escopo: {{ dl.scope }}</p>
-              </div>
-              <span
-                class="urgency-pill text-label-sm"
-                [class.is-urgent]="dl.urgency === 'urgent'"
-                [class.is-soon]="dl.urgency === 'soon'"
-              >
-                {{ dl.badgeLabel }}
-              </span>
-            </div>
-
-            <div class="deadline-row-bottom">
-              <span class="text-code-sm text-muted deadline-date">
-                <span class="material-symbols-outlined date-icon" aria-hidden="true">
-                  calendar_today
-                </span>
-                <span>{{ dl.dateTime }}</span>
-              </span>
-
-              <div class="row-actions text-body-sm">
-                <button type="button" class="text-action-btn" (click)="onEditDeadline(dl)">
-                  Editar
-                </button>
-                <button
-                  type="button"
-                  class="text-action-btn text-action-btn--danger"
-                  (click)="onRemoveDeadline(dl.id)"
+        @if (isLoadingDeadlines()) {
+          <div class="empty-state text-body-sm text-muted">Carregando prazos do curso...</div>
+        } @else {
+          @for (dl of courseDeadlines(); track dl.id) {
+            <div class="deadline-row">
+              <div class="deadline-row-top">
+                <div class="deadline-meta">
+                  <p class="text-label-md deadline-title">{{ dl.label }}</p>
+                  <p class="text-body-sm text-muted">
+                    Escopo: {{ dl.scope }}
+                    @if (dl.examType) {
+                      • Tipo: {{ dl.examType }}
+                    }
+                    • {{ dl.submittedCount }} {{ dl.submittedCount === 1 ? 'prova vinculada' : 'provas vinculadas' }}
+                  </p>
+                  @if (dl.description) {
+                    <p class="text-body-sm text-muted">{{ dl.description }}</p>
+                  }
+                </div>
+                <span
+                  class="urgency-pill text-label-sm"
+                  [class.is-urgent]="dl.urgency === 'urgent'"
+                  [class.is-soon]="dl.urgency === 'soon'"
                 >
-                  Remover
-                </button>
+                  {{ dl.badgeLabel }}
+                </span>
+              </div>
+
+              <div class="deadline-row-bottom">
+                <span class="text-code-sm text-muted deadline-date">
+                  <span class="material-symbols-outlined date-icon" aria-hidden="true">
+                    calendar_today
+                  </span>
+                  <span>{{ dl.dateTime }}</span>
+                </span>
+
+                <div class="row-actions text-body-sm">
+                  <button type="button" class="text-action-btn" (click)="onEditDeadline(dl)">
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="text-action-btn text-action-btn--danger"
+                    (click)="onRemoveDeadline(dl.id)"
+                  >
+                    Remover
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        } @empty {
-          <div class="empty-state text-body-sm text-muted">Nenhum prazo ativo cadastrado.</div>
+          } @empty {
+            <div class="empty-state text-body-sm text-muted">Nenhum prazo ativo cadastrado para este curso.</div>
+          }
         }
       </div>
     </section>

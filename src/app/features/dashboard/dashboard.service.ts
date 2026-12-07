@@ -21,6 +21,23 @@ export interface DashboardSubjectDTO {
   readonly name: string;
 }
 
+export interface DashboardDeadlineDTO {
+  readonly id: number;
+  readonly courseId: number;
+  readonly courseName: string;
+  readonly title: string;
+  readonly description: string | null;
+  readonly shiftScope: string;
+  readonly examType: string | null;
+  readonly dueAt: string;
+  readonly active: boolean;
+}
+
+export interface DashboardExamSummaryDTO {
+  readonly id: number;
+  readonly status: 'DRAFT' | 'SUBMITTED' | 'APPROVED' | 'REJECTED';
+}
+
 @Service()
 export class DashboardService {
   private readonly http = inject(HttpClient);
@@ -37,5 +54,13 @@ export class DashboardService {
     return this.http
       .get<SpringPage<DashboardSubjectDTO>>('/api/subjects', { params })
       .pipe(map((page) => page.content ?? []));
+  }
+
+  getActiveDeadlines(): Observable<readonly DashboardDeadlineDTO[]> {
+    return this.http.get<readonly DashboardDeadlineDTO[]>('/api/exams/deadlines');
+  }
+
+  getMyExams(): Observable<readonly DashboardExamSummaryDTO[]> {
+    return this.http.get<readonly DashboardExamSummaryDTO[]>('/api/exams/my-exams');
   }
 }

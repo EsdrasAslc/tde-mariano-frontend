@@ -60,11 +60,25 @@
                         <span class="saved-exam-title text-label-sm">
                           <span class="text-code-sm">#{{ item.id }}</span>
                           <span>{{ item.subjectName || 'Disciplina' }} ({{ item.examType }})</span>
+                          @if (item.status === 'REJECTED') {
+                            <span class="badge badge-danger badge-pill">Retornada</span>
+                          } @else if (item.status === 'APPROVED') {
+                            <span class="badge badge-success badge-pill">Aprovada</span>
+                          }
                         </span>
                         <span class="saved-exam-meta text-body-sm text-muted">
-                          {{ item.cohort || 'Sem turma' }} • {{ item.questionCount }} questão(ões) •
-                          Máx: {{ item.maxScore }} pts • {{ examStatusLabel(item.status) }}
+                          {{ item.courseName || 'Sem curso' }} • {{ item.cohort || 'Sem turma' }} •
+                          {{ item.questionCount }} questão(ões) • Máx: {{ item.maxScore }} pts •
+                          {{ examStatusLabel(item.status) }}
+                          @if (item.deadlineTitle) {
+                            • Prazo: {{ item.deadlineTitle }}
+                          }
                         </span>
+                        @if (item.status === 'REJECTED' && item.reviewFeedback) {
+                          <span class="saved-exam-feedback text-body-sm">
+                            Parecer: {{ item.reviewFeedback }}
+                          </span>
+                        }
                       </button>
                     }
                   </div>
@@ -74,6 +88,72 @@
           </div>
         </div>
       </div>
+
+      <!-- Banner de Retorno / Aprovação da Coordenação -->
+      @if (examStatus() === 'REJECTED') {
+        <section
+          class="box review-return-banner review-return-banner--rejected"
+          aria-label="Solicitação de ajustes da coordenação"
+        >
+          <div class="review-return-icon-wrap">
+            <span class="material-symbols-outlined" aria-hidden="true">assignment_return</span>
+          </div>
+          <div class="review-return-body">
+            <div class="review-return-head">
+              <strong class="text-label-md">Alterações Solicitadas pela Coordenação</strong>
+              @if (revisionCount() > 0) {
+                <span class="badge badge-neutral badge-pill text-code-sm">
+                  Rodada {{ revisionCount() }}
+                </span>
+              }
+              <span class="text-code-sm text-muted">
+                @if (reviewedByName(); as revBy) {
+                  por {{ revBy }}
+                }
+                @if (reviewedAt(); as revAt) {
+                  • {{ formatDeadlineDateTime(revAt) }}
+                }
+              </span>
+            </div>
+            @if (reviewFeedback(); as fb) {
+              <p class="review-return-feedback text-body-sm">{{ fb }}</p>
+            }
+            <p class="text-body-sm text-muted">
+              A prova foi destravada para edição. Aplique os ajustes necessários e clique em
+              <strong>Reenviar para Coordenação</strong>.
+            </p>
+          </div>
+        </section>
+      } @else if (examStatus() === 'APPROVED') {
+        <section
+          class="box review-return-banner review-return-banner--approved"
+          aria-label="Prova aprovada pela coordenação"
+        >
+          <div class="review-return-icon-wrap">
+            <span class="material-symbols-outlined" aria-hidden="true">verified</span>
+          </div>
+          <div class="review-return-body">
+            <div class="review-return-head">
+              <strong class="text-label-md">Prova Aprovada pela Coordenação</strong>
+              <span class="text-code-sm text-muted">
+                @if (reviewedByName(); as revBy) {
+                  por {{ revBy }}
+                }
+                @if (reviewedAt(); as revAt) {
+                  • {{ formatDeadlineDateTime(revAt) }}
+                }
+              </span>
+            </div>
+            @if (reviewFeedback(); as fb) {
+              <p class="review-return-feedback text-body-sm">{{ fb }}</p>
+            }
+          </div>
+          <button type="button" class="btn btn-default text-label-sm" (click)="openPreviewModal()">
+            <span class="material-symbols-outlined" aria-hidden="true">picture_as_pdf</span>
+            <span>Abrir PDF A4</span>
+          </button>
+        </section>
+      }
 
       <!-- 1. Faixa de Configuração da Prova -->
       <section class="box config-ribbon" aria-label="Configurações da avaliação">
@@ -88,26 +168,94 @@
           <div class="config-fields">
             <div class="config-field config-field--course">
               <label class="config-label text-label-sm" for="course-select">
-                <span class="material-symbols-outlined label-icon" aria-hidden="true">menu_book</span>
-                <span>Disciplina / Curso</span>
+                <span class="material-symbols-outlined label-icon" aria-hidden="true">school</span>
+                <span>Curso</span>
               </label>
               <div class="select-wrap">
                 <select
                   id="course-select"
                   class="config-select text-body-sm"
-                  [value]="selectedCatalogKey()"
-                  [disabled]="isLocked() || catalog().length === 0"
-                  (change)="onCatalogChange($event)"
+                  [value]="config().courseId ?? ''"
+                  [disabled]="isLocked() || availableCourses().length === 0"
+                  (change)="onCourseChange($event)"
                 >
-                  @if (catalog().length === 0) {
-                    <option value="">Nenhuma disciplina vinculada a curso</option>
+                  @if (availableCourses().length === 0) {
+                    <option value="">Nenhum curso disponível</option>
                   } @else {
-                    @for (item of catalog(); track item.courseId + ':' + item.subjectId) {
+                    @for (course of availableCourses(); track course.id) {
                       <option
-                        [value]="item.courseId + ':' + item.subjectId"
-                        [selected]="(item.courseId + ':' + item.subjectId) === selectedCatalogKey()"
+                        [value]="course.id"
+                        [selected]="course.id === config().courseId"
                       >
-                        {{ item.subjectName }} — {{ item.courseName }}
+                        {{ course.name }}
+                      </option>
+                    }
+                  }
+                </select>
+                <span class="material-symbols-outlined select-arrow" aria-hidden="true">
+                  expand_more
+                </span>
+              </div>
+            </div>
+
+            <div class="config-field config-field--subject">
+              <label class="config-label text-label-sm" for="subject-select">
+                <span class="material-symbols-outlined label-icon" aria-hidden="true">menu_book</span>
+                <span>Disciplina</span>
+              </label>
+              <div class="select-wrap">
+                <select
+                  id="subject-select"
+                  class="config-select text-body-sm"
+                  [value]="config().subjectId ?? ''"
+                  [disabled]="isLocked() || availableSubjectsForCourse().length === 0"
+                  (change)="onSubjectChange($event)"
+                >
+                  @if (availableSubjectsForCourse().length === 0) {
+                    <option value="">Nenhuma disciplina neste curso</option>
+                  } @else {
+                    @for (item of availableSubjectsForCourse(); track item.subjectId) {
+                      <option
+                        [value]="item.subjectId"
+                        [selected]="item.subjectId === config().subjectId"
+                      >
+                        {{ item.subjectName }}
+                      </option>
+                    }
+                  }
+                </select>
+                <span class="material-symbols-outlined select-arrow" aria-hidden="true">
+                  expand_more
+                </span>
+              </div>
+            </div>
+
+            <div class="config-field config-field--deadline">
+              <label class="config-label text-label-sm" for="deadline-select">
+                <span class="material-symbols-outlined label-icon" aria-hidden="true">event_available</span>
+                <span>Prazo / Task de Entrega</span>
+              </label>
+              <div class="select-wrap">
+                <select
+                  id="deadline-select"
+                  class="config-select text-body-sm"
+                  [value]="config().deadlineId ?? ''"
+                  [disabled]="isLocked() || activeDeadlines().length === 0"
+                  (change)="onDeadlineChange($event)"
+                >
+                  @if (activeDeadlines().length === 0) {
+                    <option value="">Nenhum prazo cadastrado para este curso</option>
+                  } @else {
+                    <option value="">Sem vínculo de prazo (entrega avulsa)</option>
+                    @for (dl of activeDeadlines(); track dl.id) {
+                      <option
+                        [value]="dl.id"
+                        [selected]="dl.id === config().deadlineId"
+                      >
+                        {{ dl.title }} — até {{ formatDeadlineDateTime(dl.dueAt) }}
+                        @if (isDeadlinePast(dl.dueAt)) {
+                          (Encerrado)
+                        }
                       </option>
                     }
                   }
@@ -219,6 +367,28 @@
               />
             </div>
           </div>
+
+          @if (selectedDeadline(); as dl) {
+            <div
+              class="linked-deadline-bar text-body-sm"
+              [class.is-overdue]="isDeadlinePast(dl.dueAt)"
+            >
+              <span class="material-symbols-outlined linked-deadline-icon" aria-hidden="true">
+                {{ isDeadlinePast(dl.dueAt) ? 'warning' : 'event_available' }}
+              </span>
+              <span class="linked-deadline-text">
+                <strong>Vinculada ao prazo:</strong> {{ dl.title }}
+                • Limite: <span class="text-code-sm">{{ formatDeadlineDateTime(dl.dueAt) }}</span>
+                • Escopo: {{ dl.shiftScope }}
+                @if (dl.description) {
+                  — {{ dl.description }}
+                }
+              </span>
+              @if (isDeadlinePast(dl.dueAt)) {
+                <span class="badge badge-danger badge-pill">Prazo encerrado</span>
+              }
+            </div>
+          }
 
           <div class="mode-indicator-wrap">
             @if (isLocked()) {
@@ -665,9 +835,17 @@
             [disabled]="isLocked() || isSaving()"
             (click)="onSubmitToCoordinator()"
           >
-            <span class="material-symbols-outlined" aria-hidden="true">lock</span>
+            <span class="material-symbols-outlined" aria-hidden="true">
+              {{ examStatus() === 'REJECTED' ? 'published_with_changes' : 'lock' }}
+            </span>
             <span>
-              {{ isLocked() ? 'Bloqueada para Coordenação' : 'Enviar ao Coordenador para Bloqueio' }}
+              @if (isLocked()) {
+                {{ examStatus() === 'APPROVED' ? 'Aprovada pela Coordenação' : 'Bloqueada para Coordenação' }}
+              } @else if (examStatus() === 'REJECTED') {
+                Reenviar para Coordenação
+              } @else {
+                Enviar ao Coordenador para Bloqueio
+              }
             </span>
           </button>
         </div>
@@ -675,35 +853,55 @@
     </div>
   </main>
 
-  <!-- Modal de Pré-visualização Formatada da Prova -->
+  <!-- Modal de Pré-visualização Formatada da Prova em Folha A4 -->
   @if (previewModalOpen()) {
     <div
-      class="modal-backdrop"
+      class="modal-backdrop pdf-modal-backdrop"
       role="dialog"
       aria-modal="true"
       aria-labelledby="pdf-preview-title"
       (click)="closePreviewModal()"
     >
-      <div class="box preview-modal" (click)="$event.stopPropagation()">
-        <div class="preview-modal-header">
-          <div>
-            <h2 id="pdf-preview-title" class="text-headline-sm">
-              Pré-visualização da Folha Oficial da Prova
-            </h2>
-            <p class="text-body-sm text-muted">
-              {{ selectedCatalogItem()?.subjectName || 'Disciplina' }} •
-              {{ config().cohort || 'Sem turma' }} • {{ config().examType }}
-            </p>
+      <div class="pdf-viewer-shell" (click)="$event.stopPropagation()">
+        <!-- Barra do Visualizador (oculta na impressão) -->
+        <div class="pdf-viewer-toolbar no-print">
+          <div class="pdf-toolbar-left">
+            <span class="material-symbols-outlined pdf-toolbar-icon" aria-hidden="true">
+              description
+            </span>
+            <div>
+              <h2 id="pdf-preview-title" class="text-label-md pdf-toolbar-title">
+                Pré-visualização A4 — {{ selectedCatalogItem()?.subjectName || 'Avaliação' }}
+              </h2>
+              <p class="text-body-sm pdf-toolbar-sub">
+                Formato A4 (210 × 297 mm) • {{ stagedItems().length }} questão(ões) •
+                {{ totalScore().toFixed(1) }} / {{ maxScoreValue().toFixed(1) }} pts
+              </p>
+            </div>
           </div>
 
-          <div class="preview-modal-actions">
-            <button type="button" class="btn btn-primary btn-sm" (click)="printExamPreview()">
-              <span class="material-symbols-outlined" aria-hidden="true">print</span>
-              <span>Imprimir / Salvar PDF</span>
-            </button>
+          <div class="pdf-toolbar-actions">
+            <label class="pdf-key-toggle text-label-sm">
+              <input
+                type="checkbox"
+                [checked]="showAnswerKeyInPdf()"
+                (change)="onTogglePdfAnswerKey($event)"
+              />
+              <span>Versão com Gabarito</span>
+            </label>
+
             <button
               type="button"
-              class="btn-icon"
+              class="btn btn-primary btn-sm pdf-print-btn"
+              (click)="printExamPreview()"
+            >
+              <span class="material-symbols-outlined" aria-hidden="true">print</span>
+              <span>Imprimir / Salvar PDF (A4)</span>
+            </button>
+
+            <button
+              type="button"
+              class="pdf-close-btn"
               aria-label="Fechar pré-visualização"
               (click)="closePreviewModal()"
             >
@@ -712,41 +910,169 @@
           </div>
         </div>
 
-        <div class="exam-sheet-paper">
-          <div class="sheet-header">
-            <div class="text-headline-md">
-              UNIFAN — Avaliação Oficial ({{ config().examType }})
-            </div>
-            <div class="sheet-meta-grid text-body-sm">
-              <span>
-                <strong>Disciplina:</strong> {{ selectedCatalogItem()?.subjectName || '—' }}
-              </span>
-              <span>
-                <strong>Curso:</strong> {{ selectedCatalogItem()?.courseName || '—' }}
-              </span>
-              <span><strong>Turma:</strong> {{ config().cohort || '—' }}</span>
-              <span><strong>Data:</strong> {{ config().targetDate || 'A definir' }}</span>
-              <span>
-                <strong>Valor Total:</strong> {{ totalScore().toFixed(1) }} /
-                {{ maxScoreValue().toFixed(1) }} pts
-              </span>
-            </div>
-          </div>
-
-          <ol class="sheet-questions">
-            @for (item of stagedItems(); track item.question.id; let idx = $index) {
-              <li class="sheet-question-item">
-                <div class="sheet-q-head">
-                  <strong class="text-body-md">
-                    Questão {{ idx + 1 }} ({{ item.question.uid }} •
-                    {{ formatLabel(item.question.format) }}) — {{ item.question.title }}
-                  </strong>
-                  <span class="text-code-sm sheet-q-pts">[{{ item.points.toFixed(1) }} pts]</span>
+        <!-- Mesa de Pré-visualização com Folha A4 Real -->
+        <div class="pdf-desk">
+          <article class="a4-sheet">
+            <!-- Cabeçalho Acadêmico Oficial -->
+            <header class="a4-header">
+              <div class="a4-institution-bar">
+                <div class="a4-brand-block">
+                  <span class="material-symbols-outlined a4-crest" aria-hidden="true">
+                    account_balance
+                  </span>
+                  <div>
+                    <div class="a4-institution-name">UNIFAN — CENTRO UNIVERSITÁRIO NOBRE</div>
+                    <div class="a4-exam-subtitle">
+                      {{ formatExamTypeLabel(config().examType) }}
+                      @if (showAnswerKeyInPdf()) {
+                        • GABARITO DO PROFESSOR
+                      }
+                    </div>
+                  </div>
                 </div>
-                <p class="text-body-sm sheet-q-body">{{ item.question.summary }}</p>
-              </li>
-            }
-          </ol>
+                <div class="a4-score-box">
+                  <span class="a4-score-label">NOTA</span>
+                  <span class="a4-score-value">
+                    ______ / {{ maxScoreValue().toFixed(1) }}
+                  </span>
+                </div>
+              </div>
+
+              <table class="a4-meta-table">
+                <tbody>
+                  <tr>
+                    <td class="a4-meta-cell" colspan="2">
+                      <strong>Curso:</strong> {{ selectedCatalogItem()?.courseName || '—' }}
+                    </td>
+                    <td class="a4-meta-cell" colspan="2">
+                      <strong>Disciplina:</strong> {{ selectedCatalogItem()?.subjectName || '—' }}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="a4-meta-cell" colspan="2">
+                      <strong>Professor(a):</strong> {{ professorDisplayName() }}
+                    </td>
+                    <td class="a4-meta-cell">
+                      <strong>Turma:</strong> {{ config().cohort || '________' }}
+                    </td>
+                    <td class="a4-meta-cell">
+                      <strong>Data:</strong> {{ formatDateBr(config().targetDate) }}
+                    </td>
+                  </tr>
+                  <tr>
+                    <td class="a4-meta-cell" colspan="3">
+                      <strong>Aluno(a):</strong>
+                      <span class="a4-blank-line"></span>
+                    </td>
+                    <td class="a4-meta-cell">
+                      <strong>Matrícula:</strong>
+                      <span class="a4-blank-short"></span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+
+              <div class="a4-instructions">
+                <strong>Instruções Gerais:</strong>
+                Leia atentamente cada questão antes de responder. Utilize caneta esferográfica azul
+                ou preta. Nas questões objetivas, assinale claramente a(s) alternativa(s)
+                correta(s) sem rasuras. Nas questões discursivas, redija sua resposta de forma
+                legível no espaço pautado reservado.
+              </div>
+            </header>
+
+            <!-- Corpo das Questões na Ordem do Espelho -->
+            <div class="a4-questions-list">
+              @for (item of stagedItems(); track item.question.id; let idx = $index) {
+                <section class="a4-question-block">
+                  <div class="a4-question-header">
+                    <div class="a4-question-title-line">
+                      <span class="a4-q-num">Questão {{ padQuestionNumber(idx) }}</span>
+                      <span class="a4-q-type">({{ formatLabel(item.question.format) }})</span>
+                    </div>
+                    <span class="a4-q-points">
+                      Valor: {{ item.points.toFixed(1) }} pt(s)
+                    </span>
+                  </div>
+
+                  <!-- Enunciado Completo (Markdown + KaTeX + Código + Figuras inline) -->
+                  <div
+                    class="a4-q-stem"
+                    [innerHTML]="renderQuestionStemHtml(item.question)"
+                  ></div>
+
+                  <!-- Figuras Anexadas (não embutidas inline) -->
+                  @for (att of getStandaloneAttachments(item.question); track att.clientId) {
+                    <figure class="a4-figure">
+                      <img class="a4-figure-img" [src]="att.url" [alt]="att.caption || att.fileName" />
+                      @if (att.caption) {
+                        <figcaption class="a4-figcaption">{{ att.caption }}</figcaption>
+                      }
+                    </figure>
+                  }
+
+                  <!-- Alternativas (Múltipla Escolha / Múltipla Seleção) -->
+                  @if (
+                    item.question.format === 'single-choice' ||
+                    item.question.format === 'multi-select'
+                  ) {
+                    <ol class="a4-alternatives">
+                      @for (alt of item.question.alternatives ?? []; track alt.label) {
+                        <li
+                          class="a4-alternative-item"
+                          [class.is-correct-key]="showAnswerKeyInPdf() && alt.isCorrect"
+                        >
+                          <span
+                            class="a4-alt-bubble"
+                            [class.is-square]="item.question.format === 'multi-select'"
+                            [class.is-marked]="showAnswerKeyInPdf() && alt.isCorrect"
+                          >
+                            {{ alt.label }}
+                          </span>
+                          <div
+                            class="a4-alt-text"
+                            [innerHTML]="renderInlineMarkdownHtml(alt.expression)"
+                          ></div>
+                        </li>
+                      }
+                    </ol>
+                  } @else if (item.question.format === 'free-proof') {
+                    <!-- Linhas Pautadas para Questão Discursiva -->
+                    <div class="a4-discursive-lines" aria-label="Espaço pautado para resposta discursiva">
+                      <div class="a4-lines-caption">Resposta:</div>
+                      @for (line of discursiveLines; track line) {
+                        <div class="a4-ruled-line"></div>
+                      }
+                    </div>
+                  } @else if (item.question.format === 'numerical') {
+                    <!-- Caixa de Rascunho e Resposta Numérica -->
+                    <div class="a4-numerical-answer">
+                      <div class="a4-calc-space">Memória de cálculo:</div>
+                      <div class="a4-final-value-row">
+                        <span><strong>Resposta Final:</strong></span>
+                        <span class="a4-value-blank"></span>
+                        @if (item.question.numericalUnit) {
+                          <span class="a4-value-unit">{{ item.question.numericalUnit }}</span>
+                        }
+                      </div>
+                    </div>
+                  }
+                </section>
+              }
+            </div>
+
+            <!-- Rodapé Institucional da Folha A4 -->
+            <footer class="a4-footer">
+              <span>
+                AcademiaBank • {{ selectedCatalogItem()?.subjectName || 'Avaliação' }}
+                @if (config().cohort) {
+                  ({{ config().cohort }})
+                }
+              </span>
+              <span>Código: {{ draftHash() }}</span>
+              <span>Boa prova!</span>
+            </footer>
+          </article>
         </div>
       </div>
     </div>
